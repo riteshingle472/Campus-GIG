@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
+
 @Data
 @Builder
 @AllArgsConstructor
@@ -14,11 +16,5 @@ public class EditResponseDTO {
     private String lastName;
     private String email;
     private String phoneNumber;
-    private String college;
-    private String department;
-    private Integer semester;
-    private String profileImage;
-    private String shortBio;
-    private String AvailabilityStatus;
-    private String dob;
+    private LocalDate dob;
 }
