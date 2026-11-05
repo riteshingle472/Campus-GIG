@@ -105,8 +105,8 @@ public class BookmarkService {
 
 //        String key = "Bookmarks:id:"+currentProfile.getId()+":Page:"+page+":size:"+size;
 //        try {
-//            String json = stringRedisTemplate.opsForValue().get(key);
-//            if(json != null && !json.isBlank()){
+//            String JSON = stringRedisTemplate.opsForValue().get(key);
+//            if(JSON != null && !json.isBlank()){
 //                return objectMapper.readValue(json,new TypeReference<>(){});
 //            }
 //        }catch (Exception e){stringRedisTemplate.delete(key);}

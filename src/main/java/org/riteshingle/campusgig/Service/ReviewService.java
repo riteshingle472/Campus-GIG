@@ -41,7 +41,7 @@ public class ReviewService {
     private final NotificationService notificationService;
 
 //    Review
-    @CachePut(value = "Review",key = "#contractId + ':id:' + #reviewerId")
+    @CachePut(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #ReviewerId")
     public ReviewResponseDTO postReview(Long contractId,Long reviewerId,UserEntity reviewer ,CreateReviewRequest dto){
 //        Get Contract by ID
         Contract contract = contractRepository.findById(contractId)
@@ -96,7 +96,7 @@ public class ReviewService {
     }
 
 //    Delete Review
-    @CacheEvict(value = "Review",key = "#contractId + ':id:' + #reviewerId",beforeInvocation = true)
+    @CacheEvict(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #ReviewerId",beforeInvocation = true)
     public void deleteReview(Long contractId,Long reviewerId){
 //        find contract by ID
         Contract contract = contractRepository.findById(contractId).orElseThrow(() -> new ResourceNotFoundException("Contract not fond by ID : "+contractId));
@@ -121,7 +121,7 @@ public class ReviewService {
     }
 
 //    Update Review
-    @CachePut(value = "Review",key = "#contractId + ':id:' + #reviewerId")
+    @CachePut(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #ReviewerId")
     public ReviewResponseDTO updateReview(Long contractId, Long reviewerId, UserEntity reviewer, CreateReviewRequest dto){
         Contract contract = contractRepository.findById(contractId).orElseThrow(() -> new ResourceNotFoundException("Contract not found.."));
 
@@ -165,12 +165,12 @@ public class ReviewService {
 //        Get Current Logged-in Profile
         UserEntity user = authService.getCurrentProfile();
 
-        String key = "MyReviews:id:"+user.getId()+":page:"+page+":direction:"+direction+":field:"+byFiled;
+        String key = "MyReviews:id:"+user.getId()+":page:"+page+":size:"+size+":direction:"+direction+":field:"+byFiled;
 
         try {
             String cache = stringRedisTemplate.opsForValue().get(key);
             if (cache != null && !cache.isBlank()) {
-                return objectMapper.readValue(cache,new TypeReference<List<ReviewResponseDTO>>() {});
+                return objectMapper.readValue(cache,new TypeReference<>() {});
             }
         } catch (Exception e) {
             stringRedisTemplate.delete(key);
@@ -199,7 +199,7 @@ public class ReviewService {
         return reviewResponseDTOList;
     }
 
-    @Cacheable(value = "Review",key = "#contractId + ':id:' + #reviewerId")
+    @Cacheable(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #ReviewerId")
     public ReviewResponseDTO getMyReview(Long contractId,Long reviewerId) {
         Review review = reviewRepository.findByContractIdAndReviewerId(contractId, reviewerId).orElseThrow(() -> new ResourceNotFoundException("Review not found by Contract ID : "+contractId));
         return toResponse(review);

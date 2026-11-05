@@ -52,7 +52,6 @@ public class JobService {
 
 //    For -> client
 //    publish Job
-    @CachePut(value = "Job",key = "'Job:' + #result.id")
     public JobResponseDTO publishJob(JobRequestDTO dto) {
 //        Get Current logged-in user profile
         UserEntity client = authService.getCurrentProfile();
@@ -307,10 +306,10 @@ public class JobService {
         Job job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("Job not found with id: " + jobId));
 
-        validateDraft(dto);
-
         if(job.getJobStatus().equals(JobStatus.DELETED) || job.getJobStatus().equals(JobStatus.DRAFT))
             throw new BadRequestException("Invalid Job status selection. Job is : "+job.getJobStatus());
+
+        validateDraft(dto);
 
         // Ownership check
         if (!job.getClient().getId().equals(client.getId())) throw new ForbiddenException("You are not authorized to edit this job");

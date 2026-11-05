@@ -55,14 +55,6 @@ public class ContractService {
     }
 
 //    Set Progress
-    @Caching(
-        put = {
-                @CachePut(value = "Contract", key = "#contractId")
-        },
-        evict = {
-                @CacheEvict(value = "Contracts",key = "'Contracts:' + #userId + ':*'")
-        }
-    )
     public ContractDetailsResponseDTO setProgress(Long contractId, String progressStatus, Long userId, UserEntity currentProfile){
 //        Get Contract by ID
         Contract contract = contractRepository.findById(contractId).orElseThrow(() -> new ResourceNotFoundException("Contract not found by ID : " + contractId));
@@ -124,15 +116,6 @@ public class ContractService {
             throw new BadRequestException("To date cannot be in the future");
         }
 
-        String key = "Contracts:"+currentProfile.getId()+":keyword:"+keyword+"page:"+page+":size:"+size+":direction:"+direction+":field:"+field;
-        try {
-            String json = stringRedisTemplate.opsForValue().get(key);
-            if(json != null && !json.isBlank()) return objectMapper.readValue(json, new TypeReference<>() {});
-        }
-        catch (Exception e) {stringRedisTemplate.delete(key);}
-
-        Pageable pageable = PageRequest.of(page-1, size, Sort.Direction.fromString(direction),field);
-
 //        Set Dates
         LocalDateTime startFrom = from == null ? null : from.atStartOfDay();
         LocalDateTime endTo = to == null ? null : to.atTime(LocalTime.MAX);
@@ -146,6 +129,15 @@ public class ContractService {
                 throw new InvalidStatusException("Invalid contract status: " + keyword);
             }
         }
+
+        String key = "Contracts:"+currentProfile.getId()+":keyword:"+contractStatus+"page:"+page+":size:"+size+":direction:"+direction+":field:"+field+":from:"+startFrom+":endTo:"+endTo;
+        try {
+            String json = stringRedisTemplate.opsForValue().get(key);
+            if(json != null && !json.isBlank()) return objectMapper.readValue(json, new TypeReference<>() {});
+        }
+        catch (Exception e) {stringRedisTemplate.delete(key);}
+
+        Pageable pageable = PageRequest.of(page-1, size, Sort.Direction.fromString(direction),field);
 
 //        Fetch current logged-in profile contract by user , contract status , and From & To date
         List<Contract> contracts = contractRepository.findMyContracts(currentProfile, contractStatus, startFrom, endTo, pageable).getContent();
@@ -228,7 +220,7 @@ public class ContractService {
 //        Get Current Logged-in Profile
         UserEntity currentProfile = authService.getCurrentProfile();
 
-//        Only Client can Active Contract
+//        Only Client can Activate Contract
         if(!currentProfile.getRoles().contains(Roles.CLIENT)){
             throw new ForbiddenException("You are not authorized update contract..");
         }
@@ -254,12 +246,6 @@ public class ContractService {
 //        Set Contract Active and save in DB
         contract.setContractStatus(ContractStatus.ACTIVE);
         contractRepository.save(contract);
-
-        Set<String> keys = stringRedisTemplate.keys("Contracts:*");
-
-        if (keys != null && !keys.isEmpty()) {
-            stringRedisTemplate.delete(keys);
-        }
 
         notificationService.notify(
                 contract.getGig().getUser(),

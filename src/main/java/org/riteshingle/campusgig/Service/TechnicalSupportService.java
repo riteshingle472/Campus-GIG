@@ -35,7 +35,6 @@ public class TechnicalSupportService {
     private final TechnicalSupportRepository technicalSupportRepository;
 
 //    Post Technical Issue
-    @CachePut(value = "TechnicalSupport",key = "#result.id")
     public TechnicalSupportResponseDTO postTechnicalIssue(TechnicalSupportRequestDTO dto){
 //        Get Current Logged-in Profile
         UserEntity currentProfile = authService.getCurrentProfile();
@@ -69,14 +68,13 @@ public class TechnicalSupportService {
     }
 
 //    Get Technical Issue by ID
-    @Cacheable(value = "TechnicalSupport",key = "#id")
-    public TechnicalSupportResponseDTO getMyTechnicalIssueById(Long id){
+    @Cacheable(value = "TechnicalSupport",key = "#userId +':TechnicalSupport:Id:' + #id")
+    public TechnicalSupportResponseDTO getMyTechnicalIssueById(Long id,Long userId){
 //        Get Current Logged-in Profile
-        UserEntity currentProfile = authService.getCurrentProfile();
 //        Find Technical Support by ID
         TechnicalSupport technicalSupport = technicalSupportRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Technical Issue not found by ID : " + id));
 
-        if(!technicalSupport.getReporter().getId().equals(currentProfile.getId())){
+        if(!technicalSupport.getReporter().getId().equals(userId)){
             throw new ForbiddenException("You aren't authorized to view others Technical Issues");
         }
 
@@ -93,7 +91,7 @@ public class TechnicalSupportService {
         try {
             String cacheTechnicalSupports = stringRedisTemplate.opsForValue().get(key);
             if(cacheTechnicalSupports != null && !cacheTechnicalSupports.isBlank()){
-                return objectMapper.convertValue(cacheTechnicalSupports, new TypeReference<>() {});
+                return objectMapper.readValue(cacheTechnicalSupports, new TypeReference<>() {});
             }
         }catch (Exception e){
             stringRedisTemplate.delete(key);

@@ -20,6 +20,7 @@ import org.riteshingle.campusgig.ResponseDTO.SkillResponseDTO;
 import org.riteshingle.campusgig.Specification.GigSpecification;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -150,22 +151,35 @@ public class GigService {
 
 
 //    GET CURRENT GIG PROFILE
-    @Cacheable(value = "GIG",key = "'Profile'")
     public GigResponseDTO getMyGigProfile() {
 //        Get Current Logged-in Profile
         UserEntity currentProfile = authService.getCurrentProfile();
 
-//        Check user is verified
         if(!currentProfile.getIsVerified()) throw new ForbiddenException("User is not verified ..");
         if(currentProfile.getGig() == null) throw new ResourceNotFoundException("Gig profile not found ..");
 
+        String key = "GIG:"+currentProfile.getGig().getId();
+        try {
+            String cache = stringRedisTemplate.opsForValue().get(key);
+            if(cache != null){
+                return objectMapper.readValue(cache, new TypeReference<>() {});
+            }
+        }catch(Exception e){
+            stringRedisTemplate.delete(key);
+        }
+
+//        Check user is verified
+
 //        Get current user's GIG profile
         GIG gig = currentProfile.getGig();
-        return gigResponseDTO(gig,currentProfile);
+        GigResponseDTO gigResponseDTO = gigResponseDTO(gig, currentProfile);
+
+        stringRedisTemplate.opsForValue().set(key,objectMapper.writeValueAsString(gigResponseDTO),15,TimeUnit.MINUTES);
+        return gigResponseDTO;
     }
 
 //    Get GIG Profile by ID
-    @Cacheable(value = "GIG",key = "'Profile:'+ #gigId")
+    @Cacheable(value = "GIG",key = "'GIG:'+ #gigId")
     public GigResponseDTO getGigProfileById(Long gigId) {
 //        Fetch GIG by id
         GIG gig = gigRepository.findById(gigId).orElseThrow(() -> new ResourceNotFoundException("Gig not found with ID: " + gigId));
@@ -175,7 +189,6 @@ public class GigService {
 
 //    EDIT CURRENT GIG PROFILE
     @Transactional
-    @CachePut(value = "GIG",key = "'Profile'")
     public GigResponseDTO editGigProfile(BecomeGigRequestDTO dto) {
 //        Get Curren Logged-in Profile
         UserEntity currentProfile = authService.getCurrentProfile();
@@ -213,6 +226,7 @@ public class GigService {
 
         // Save existing GIG
         gigRepository.save(gig);
+        stringRedisTemplate.delete("GIG:"+gig.getId());
         return gigResponseDTO(gig,currentProfile);
     }
 
@@ -278,9 +292,6 @@ public class GigService {
 
         jobApplicationRepository.save(newJobApplication);
 
-        Set<String> keys = stringRedisTemplate.keys("JobApplications:GIG:*");
-        stringRedisTemplate.delete(keys);
-
         notificationService.notify(job.getClient(),NotificationType.NEW_PROPOSAL, "New Job Proposal",
                 currentProfile.getFirstName() + " has submitted a proposal for \"" + job.getTitle() + "\".",
                 newJobApplication.getId()
@@ -326,9 +337,6 @@ public class GigService {
 
         jobApplicationRepository.save(jobApplication);
 
-        Set<String> keys = stringRedisTemplate.keys("JobApplications:GIG:*");
-        stringRedisTemplate.delete(keys);
-
         notificationService.notify(
                 job.getClient(),
                 NotificationType.CONTRACT_CANCELLED,
@@ -337,7 +345,6 @@ public class GigService {
                 jobApplication.getId()
         );
     }
-
 
 //    Update Job Application
     public void updateJobApplication(Long jobApplicationId, UpdateJobApplicationRequestDTO dto) {
@@ -371,9 +378,6 @@ public class GigService {
         if (dto.getDeliveryDate() != null) jobApplication.setDeliveryDate(dto.getDeliveryDate());
         if (dto.getCoverLetter() != null) jobApplication.setCoverLetter(dto.getCoverLetter());
         jobApplicationRepository.save(jobApplication);
-
-        Set<String> keys = stringRedisTemplate.keys("JobApplications:GIG:*");
-        stringRedisTemplate.delete(keys);
     }
 
 
@@ -458,14 +462,12 @@ public class GigService {
                 .and(GigSpecification.budgetLessThan(dto.getMaxBidAmount()))
                 .and(GigSpecification.hasStatus(status));
 
-        List<JobApplicationSortingAndFilteringResponseDTO> proposals = jobApplicationRepository
+        //        stringRedisTemplate.opsForValue().set(key,objectMapper.writeValueAsString(proposals),15, TimeUnit.MINUTES);
+        return jobApplicationRepository
                 .findAll(specification, pageable)
                 .stream()
                 .map(this::jobApplicationSortingAndFilteringResponseDTO)
                 .toList();
-
-//        stringRedisTemplate.opsForValue().set(key,objectMapper.writeValueAsString(proposals),15, TimeUnit.MINUTES);
-        return proposals;
     }
 
 

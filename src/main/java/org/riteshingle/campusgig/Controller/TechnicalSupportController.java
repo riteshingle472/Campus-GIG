@@ -2,8 +2,10 @@ package org.riteshingle.campusgig.Controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.riteshingle.campusgig.Model.UserEntity;
 import org.riteshingle.campusgig.RequestDTO.TechnicalSupportRequestDTO;
 import org.riteshingle.campusgig.ResponseDTO.TechnicalSupportResponseDTO;
+import org.riteshingle.campusgig.Service.AuthService;
 import org.riteshingle.campusgig.Service.TechnicalSupportService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -19,6 +21,7 @@ import java.util.List;
 @RequestMapping("api/technical-support")
 public class TechnicalSupportController {
     private final TechnicalSupportService technicalSupportService;
+    private final AuthService authService;
 
     @PostMapping("technical-support")
     public ResponseEntity<TechnicalSupportResponseDTO> technicalSupport(@Valid @RequestBody TechnicalSupportRequestDTO dto){
@@ -30,11 +33,13 @@ public class TechnicalSupportController {
                                                                                @RequestParam(required = false,defaultValue = "10") int size,
                                                                                @RequestParam(required = false,defaultValue = "createdAt") String field,
                                                                                @RequestParam(required = false,defaultValue = "DESC") String direction){
+        UserEntity currentProfile = authService.getCurrentProfile();
         return ResponseEntity.ok(technicalSupportService.getMyTechnicalReports(page,size,field,direction));
     }
 
     @GetMapping("technical-support/{id}")
     public ResponseEntity<TechnicalSupportResponseDTO> myTechnicalIssue(@PathVariable Long id){
-        return ResponseEntity.ok(technicalSupportService.getMyTechnicalIssueById(id));
+        UserEntity currentProfile = authService.getCurrentProfile();
+        return ResponseEntity.ok(technicalSupportService.getMyTechnicalIssueById(id,currentProfile.getId()));
     }
 }
