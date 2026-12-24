@@ -41,7 +41,7 @@ public class ReviewService {
     private final NotificationService notificationService;
 
 //    Review
-    @CachePut(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #ReviewerId")
+    @CachePut(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #reviewerId")
     public ReviewResponseDTO postReview(Long contractId,Long reviewerId,UserEntity reviewer ,CreateReviewRequest dto){
 //        Get Contract by ID
         Contract contract = contractRepository.findById(contractId)
@@ -122,7 +122,7 @@ public class ReviewService {
 
 //    Update Review
     @CachePut(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #ReviewerId")
-    public ReviewResponseDTO updateReview(Long contractId, Long reviewerId, UserEntity reviewer, CreateReviewRequest dto){
+    public ReviewResponseDTO updateReview(Long contractId, Long reviewerId, CreateReviewRequest dto){
         Contract contract = contractRepository.findById(contractId).orElseThrow(() -> new ResourceNotFoundException("Contract not found.."));
 
 //        Check client and gig authority
@@ -165,23 +165,11 @@ public class ReviewService {
 //        Get Current Logged-in Profile
         UserEntity user = authService.getCurrentProfile();
 
-        String key = "MyReviews:id:"+user.getId()+":page:"+page+":size:"+size+":direction:"+direction+":field:"+byFiled;
-
-        try {
-            String cache = stringRedisTemplate.opsForValue().get(key);
-            if (cache != null && !cache.isBlank()) {
-                return objectMapper.readValue(cache,new TypeReference<>() {});
-            }
-        } catch (Exception e) {
-            stringRedisTemplate.delete(key);
-        }
-
 //        Creating Pageable Object & Fetch current logged-in user Reviews
         Pageable pageable = PageRequest.of(page - 1, size, Sort.Direction.fromString(direction),byFiled);
         List<Review> reviewList = reviewRepository.findByRevieweeId(user.getId(),pageable).getContent();
 
-//        Convert into a DTO list
-        List<ReviewResponseDTO> reviewResponseDTOList = reviewList.stream().map(review -> ReviewResponseDTO.builder()
+        return reviewList.stream().map(review -> ReviewResponseDTO.builder()
                 .name(review.getReviewer().getFirstName() + " " + review.getReviewer().getLastName())
                 .createdAt(review.getCreatedAt())
                 .comment(review.getComment() == null ? "" : review.getComment())
@@ -189,18 +177,11 @@ public class ReviewService {
                 .id(review.getId())
                 .build()
         ).toList();
-
-
-        try {
-            stringRedisTemplate.opsForValue().set(key, objectMapper.writeValueAsString(reviewResponseDTOList), 15,TimeUnit.MINUTES);
-        } catch (Exception e) {
-            stringRedisTemplate.delete(key);
-        }
-        return reviewResponseDTOList;
     }
 
     @Cacheable(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #ReviewerId")
-    public ReviewResponseDTO getMyReview(Long contractId,Long reviewerId) {
+    public ReviewResponseDTO getMyReview(Long contractId) {
+        Long reviewerId = authService.getCurrentProfile().getId();
         Review review = reviewRepository.findByContractIdAndReviewerId(contractId, reviewerId).orElseThrow(() -> new ResourceNotFoundException("Review not found by Contract ID : "+contractId));
         return toResponse(review);
     }

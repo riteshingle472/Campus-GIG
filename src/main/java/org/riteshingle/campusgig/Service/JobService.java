@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
+import java.sql.Time;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.*;
@@ -97,6 +98,9 @@ public class JobService {
             throw new InvalidStatusException("Invalid Job Category : "+dto.getExperienceLevel());
         }
 
+        String jobKey = "Job:"+job.getId();
+        JobResponseDTO jobResponseDTO = responseDTO(job);
+
 //        save in DB
         jobRepository.save(job);
 
@@ -107,7 +111,9 @@ public class JobService {
             redisTemplate.delete(key);
         }
 
-        return responseDTO(job);
+        stringRedisTemplate.opsForValue().set(jobKey,objectMapper.writeValueAsString(job), 15, TimeUnit.MINUTES);
+
+       return jobResponseDTO;
     }
 
 //    For -> GIG
@@ -395,17 +401,6 @@ public class JobService {
         if(!currentProfile.getId().equals(job.getClient().getId()))
             throw new UnauthorizedException("You are not authorized to modify this job");
 
-        String key = "Job_Applicants:client:"+currentProfile.getId()+":job:"+jobId+":keyword:"+keyword+":page:"+page+":size:"+size+":direction:"+direction+":field:"+field;
-        try {
-            String cache = stringRedisTemplate.opsForValue().get(key);
-            if(cache != null && !cache.isBlank()){
-                return objectMapper.convertValue(cache, new TypeReference<>() {});
-            }
-        }catch (Exception e){
-            stringRedisTemplate.delete(key);
-        }
-
-//        Validate Job Application Status
         JobApplicationStatus status;
         try {
             status = JobApplicationStatus.valueOf(keyword.trim().toUpperCase());
@@ -415,10 +410,8 @@ public class JobService {
 
 //        Fetch All job applicants by Job and Job Application Status
         List<JobApplication> jobApplicant = jobApplicationRepository.findJobApplicants(job,pageable,status).getContent();
-        List<JobApplicantResponseDTO> dtoList = jobApplicant.stream().map(this::jobApplicantResponse).toList();
 
-        stringRedisTemplate.opsForValue().set(key, objectMapper.writeValueAsString(dtoList), 15, TimeUnit.MINUTES);
-        return dtoList;
+        return jobApplicant.stream().map(this::jobApplicantResponse).toList();
     }
 
 //    For -> Client
@@ -434,20 +427,23 @@ public class JobService {
         try {jobStatus = JobStatus.valueOf(status.toUpperCase().trim());}
         catch (Exception e){throw new InvalidStatusException("Invalid Job Status : "+status);}
 
-        String key = "Client:"+client.getId()+":jobs:"+jobStatus+":page:"+page+":direction:"+direction+":field:"+field;
-
-        String cache = stringRedisTemplate.opsForValue().get(key);
-        if (cache != null) {
-            try{return objectMapper.readValue(cache,new TypeReference<>() {});}
-            catch(Exception e){redisTemplate.delete(key);}
+        String key = "my:posted:jobs"+client.getId()+":"+page+":"+size+":"+direction+":"+field+":"+status;
+        try {
+            String cacheData = stringRedisTemplate.opsForValue().get(key);
+            if(cacheData != null && !cacheData.isEmpty()){
+                return objectMapper.readValue(cacheData, new TypeReference<>() {
+                });
+            }
+        }catch (Exception e){
+            log.error("Failed to invalidate job cache for client id : {}", client.getId(), e);
         }
 
 //        Fetch All Jobs
         List<Job> jobs = jobRepository.findJobsByClientIdAndStatus(client.getId(), jobStatus, pageable).getContent();
+        List<JobResponseDTO> list = jobs.stream().map(this::responseDTO).toList();
 
-        List<JobResponseDTO> dtoList = jobs.stream().map(this::responseDTO).toList();
-        stringRedisTemplate.opsForValue().set(key,objectMapper.writeValueAsString(dtoList),15, TimeUnit.MINUTES);
-        return dtoList;
+        stringRedisTemplate.opsForValue().set(key,objectMapper.writeValueAsString(list),15, TimeUnit.MINUTES);
+        return list;
     }
 
 //    For -> client

@@ -1,6 +1,8 @@
 package org.riteshingle.campusgig.Service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.log4j.Log4j;
+import lombok.extern.slf4j.Slf4j;
 import org.riteshingle.campusgig.Enum.JobStatus;
 import org.riteshingle.campusgig.Enum.Roles;
 import org.riteshingle.campusgig.Exception.BadRequestException;
@@ -15,6 +17,8 @@ import org.riteshingle.campusgig.Repository.JobRepository;
 import org.riteshingle.campusgig.Repository.SaveJobRepository;
 import org.riteshingle.campusgig.ResponseDTO.BookmarkResponseDTO;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -25,11 +29,13 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
+@Slf4j
 public class BookmarkService {
     private final SaveJobRepository saveJobRepository;
     private final AuthService authService;
@@ -68,10 +74,22 @@ public class BookmarkService {
                 .build();
 
         saveJobRepository.save(build);
+
+        try{
+            Set<String> keys = stringRedisTemplate.keys("bookmarks:" + gig.getId() + ":*");
+            if(keys != null && !keys.isEmpty()){
+                stringRedisTemplate.delete(keys);
+            }
+        }catch(DataAccessException e){
+            log.error("Failed to invalidate bookmark cache for GIG ID: {}", gig.getId(), e);
+        }
     }
 
 //    Remove Bookmark
-    public void removeBookmarkJob(Long jobId, Long userId, UserEntity currentProfile){
+    public void removeBookmarkJob(Long jobId){
+//        Getting current logged-in user
+        UserEntity currentProfile = authService.getCurrentProfile();
+
 //        Check Profile is verified ?
         if(!currentProfile.getIsVerified())
             throw new ForbiddenException("GIG is not Verified");
@@ -87,9 +105,19 @@ public class BookmarkService {
 //        Get Bookmark by Job and GIG id
         Bookmark bookmark = saveJobRepository.findByJobIdAndGigId(jobId, gig.getId()).orElseThrow(() -> new ForbiddenException("You are not authorized to remove job from saves.."));
         saveJobRepository.delete(bookmark);
+
+        try{
+            Set<String> keys = stringRedisTemplate.keys("bookmarks:" + gig.getId() + ":*");
+            if(keys != null && !keys.isEmpty()){
+                stringRedisTemplate.delete(keys);
+            }
+        }catch(DataAccessException e){
+            log.error("Failed to invalidate bookmark cache for GIG ID: {}", gig.getId(), e);
+        }
     }
 
 //    Get Bookmarks
+//    @Cacheable(key = "@authService.getCurrentProfile().getGig().getId()  + '_' + #page + '_' + #size + '_'", value = "bookmarks")
     public List<BookmarkResponseDTO> bookmarkJobs(int page,int size) {
 //        Get Current Logged-in Profile
         UserEntity currentProfile = authService.getCurrentProfile();
@@ -103,24 +131,26 @@ public class BookmarkService {
         if(!currentProfile.getRoles().contains(Roles.GIG))
             throw new ForbiddenException("You must complete your Gig profile to save jobs");
 
-//        String key = "Bookmarks:id:"+currentProfile.getId()+":Page:"+page+":size:"+size;
-//        try {
-//            String JSON = stringRedisTemplate.opsForValue().get(key);
-//            if(JSON != null && !json.isBlank()){
-//                return objectMapper.readValue(json,new TypeReference<>(){});
-//            }
-//        }catch (Exception e){stringRedisTemplate.delete(key);}
-
-//        Get GIG from Current Profile
         GIG gig = currentProfile.getGig();
+
+        String key = "bookmarks:"+gig.getId()+":page:"+page+":size:"+size;
+        try {
+            String cacheData = stringRedisTemplate.opsForValue().get(key);
+            if(cacheData != null && !cacheData.isEmpty()){
+                return objectMapper.readValue(cacheData,new TypeReference<List<BookmarkResponseDTO>>() {});
+            }
+        }catch (Exception e) {
+            log.error("Failed to read bookmark cache", e);
+        }
 
         Pageable pageable = PageRequest.of(page-1, size);
 
 //        Fetch Bookmarks by GIG id
         List<Bookmark> byGigId = saveJobRepository.findByGigId(gig.getId(),pageable).getContent();
+        List<BookmarkResponseDTO> list = byGigId.stream().map(this::responseDTO).toList();
 
-//        stringRedisTemplate.opsForValue().set(key,objectMapper.writeValueAsString(bookmarkResponseDTOList),15, TimeUnit.MINUTES);
-        return byGigId.stream().map(this::responseDTO).toList();
+        stringRedisTemplate.opsForValue().set(key,objectMapper.writeValueAsString(list),15, TimeUnit.MINUTES);
+        return list;
     }
 
 //    Helper Methods

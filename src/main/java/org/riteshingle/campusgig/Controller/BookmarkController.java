@@ -33,8 +33,7 @@ public class BookmarkController {
     @PreAuthorize("hasRole('GIG')")
     @DeleteMapping("/bookmark")
     public ResponseEntity<?> deleteJob(@RequestParam Long jobId){
-        UserEntity currentProfile = authService.getCurrentProfile();
-        bookmarkService.removeBookmarkJob(jobId,currentProfile.getId(),currentProfile);
+        bookmarkService.removeBookmarkJob(jobId);
         return ResponseEntity.noContent().build();
     }
 

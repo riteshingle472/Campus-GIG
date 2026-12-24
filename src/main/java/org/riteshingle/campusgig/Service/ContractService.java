@@ -55,6 +55,7 @@ public class ContractService {
     }
 
 //    Set Progress
+    @CachePut(value = "Contract:",key = "#contractId")
     public ContractDetailsResponseDTO setProgress(Long contractId, String progressStatus, Long userId, UserEntity currentProfile){
 //        Get Contract by ID
         Contract contract = contractRepository.findById(contractId).orElseThrow(() -> new ResourceNotFoundException("Contract not found by ID : " + contractId));
@@ -130,26 +131,15 @@ public class ContractService {
             }
         }
 
-        String key = "Contracts:"+currentProfile.getId()+":keyword:"+contractStatus+"page:"+page+":size:"+size+":direction:"+direction+":field:"+field+":from:"+startFrom+":endTo:"+endTo;
-        try {
-            String json = stringRedisTemplate.opsForValue().get(key);
-            if(json != null && !json.isBlank()) return objectMapper.readValue(json, new TypeReference<>() {});
-        }
-        catch (Exception e) {stringRedisTemplate.delete(key);}
-
         Pageable pageable = PageRequest.of(page-1, size, Sort.Direction.fromString(direction),field);
 
 //        Fetch current logged-in profile contract by user , contract status , and From & To date
         List<Contract> contracts = contractRepository.findMyContracts(currentProfile, contractStatus, startFrom, endTo, pageable).getContent();
-//        Convert in DTO
-        List<ContractDetailsResponseDTO> contractDetailsResponseDTOList = contracts.stream().map(this::contractDetailsResponseDTO).toList();
-
-        stringRedisTemplate.opsForValue().set(key,objectMapper.writeValueAsString(contractDetailsResponseDTOList),15, TimeUnit.MINUTES);
-        return contractDetailsResponseDTOList;
+        return contracts.stream().map(this::contractDetailsResponseDTO).toList();
     }
 
 //    Contract
-    @Cacheable(value = "Contract",key = "#contractId")
+    @Cacheable(value = "Contract:",key = "#contractId")
     public ContractDetailsResponseDTO getContract(Long contractId){
 //        Fetch Contract by ID
         Contract contract = contractRepository.findById(contractId).orElseThrow(() -> new ResourceNotFoundException("Contract not found by ID : " + contractId));
@@ -167,7 +157,7 @@ public class ContractService {
     }
 
 //    Complete contract
-    @CachePut(value = "Contract",key = "#contractId")
+    @CachePut(value = "Contract:",key = "#contractId")
     public ContractDetailsResponseDTO completeContract(Long contractId){
 //        Get contract by ID
         Contract contract = contractRepository.findById(contractId).orElseThrow(() -> new ResourceNotFoundException("Contract not found by ID : " + contractId));
@@ -213,7 +203,7 @@ public class ContractService {
     }
 
 //    Active Contract
-    @CachePut(value = "Contract",key = "#contractId")
+    @CachePut(value = "Contract:",key = "#contractId")
     public ContractDetailsResponseDTO activeContract(Long contractId){
 //        Get Contract by ID
         Contract contract = contractRepository.findById(contractId).orElseThrow(() -> new ResourceNotFoundException("Contract not found by ID : " + contractId));
@@ -259,7 +249,7 @@ public class ContractService {
 
 //    Cancel or Withdrawn Contract
     @Transactional
-    @CachePut(value = "Contract",key = "#contractId")
+    @CachePut(value = "Contract:",key = "#contractId")
     public ContractDetailsResponseDTO cancelOrWithdrawnContract(Long contractId,ContractCancelOrWithdrawnRequestDTO dto) {
 //        Find Contract
         Contract contract = contractRepository.findById(contractId).orElseThrow(() ->new ResourceNotFoundException("Contract not found by ID : " + contractId));

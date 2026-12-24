@@ -46,16 +46,14 @@ public class ReviewController {
     @PatchMapping("/review/{contractId}")
     public ResponseEntity<?> updateReview(@PathVariable Long contractId,@Valid @RequestBody CreateReviewRequest request){
         UserEntity reviewer = authService.getCurrentProfile();
-        ReviewResponseDTO reviewResponseDTO = reviewService.updateReview(contractId,reviewer.getId(),reviewer, request);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(reviewService.updateReview(contractId,reviewer.getId(), request));
     }
 
 //    Get my Reviews
     @PreAuthorize("hasRole('CLIENT') or hasRole('GIG')")
     @GetMapping("/review/{contractId}/mine")
     public ResponseEntity<ReviewResponseDTO> getMyReview(@PathVariable Long contractId) {
-        Long reviewerId = authService.getCurrentProfile().getId();
-        return ResponseEntity.ok(reviewService.getMyReview(contractId,reviewerId));
+        return ResponseEntity.ok(reviewService.getMyReview(contractId));
     }
 
     @PreAuthorize("hasRole('CLIENT') or hasRole('GIG')")
