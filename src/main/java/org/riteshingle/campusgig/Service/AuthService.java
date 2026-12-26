@@ -117,8 +117,8 @@ public class AuthService {
 //    Login
     public Map<String, String> login(LoginRequestDTO dto, HttpServletResponse response) {
 //        Token Expiry
-        Date ACCESS_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (21 * 24 * 60 * 60 * 1000));
-        Date REFRESH_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (21 * 24 * 60 * 60 * 1000));
+        Date ACCESS_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (21 * 24 * 60 * 1000));
+        Date REFRESH_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (7 * 24 * 60 * 60 * 1000));
 
 //        Authentication Manager for Matching password
         authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getPassword()));
@@ -268,7 +268,7 @@ public class AuthService {
             redisTemplate.delete(key);
             return "Email verified";
         } else {
-            return "In valid OTP";
+            return "Invalid OTP";
         }
     }
 

@@ -56,7 +56,7 @@ public class ContractService {
 
 //    Set Progress
     @CachePut(value = "Contract:",key = "#contractId")
-    public ContractDetailsResponseDTO setProgress(Long contractId, String progressStatus, Long userId, UserEntity currentProfile){
+    public ContractDetailsResponseDTO setProgress(Long contractId, String progressStatus, UserEntity currentProfile){
 //        Get Contract by ID
         Contract contract = contractRepository.findById(contractId).orElseThrow(() -> new ResourceNotFoundException("Contract not found by ID : " + contractId));
 

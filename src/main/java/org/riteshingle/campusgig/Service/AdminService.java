@@ -46,6 +46,7 @@ public class AdminService {
     private final AdminRepository adminRepository;
     private final StringRedisTemplate redisTemplate;
     private final ReportRepository reportRepository;
+    private final SkillsRepository skillsRepository;
     private final ContractRepository contractRepository;
     private final UserEntityRepository userEntityRepository;
     private final UserSkillsRepository userSkillsRepository;
@@ -122,8 +123,8 @@ public class AdminService {
 //    Admin Login
     public Map<String, String> login(AdminAuthDTO dto, HttpServletResponse response) {
 //        Token Expiry
+        Date ACCESS_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (15 * 60 * 1000));
         Date REFRESH_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (7 * 24 * 60 * 60 * 1000));
-        Date ACCESS_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (7 * 24 * 60 * 60 * 1000));
 
 //        Get Admin By email
         Admin admin = adminRepository.findByEmail(dto.getEmail()).orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
@@ -862,7 +863,47 @@ public class AdminService {
         technicalSupportRepository.save(technicalSupport);
     }
 
+    public List<SkillResponseDTO> pendingSkills(Pageable pageable,String status){
+        SkillStatus skillStatus;
+        try {
+            skillStatus = SkillStatus.valueOf(status.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Invalid skill status: " + status);
+        }
+
+        List<Skills> pendingSkills = skillsRepository.findAllSkillsByStatus(skillStatus,pageable);
+        return pendingSkills.stream().map(this::skillResponseDTO).toList();
+    }
+
+    public void updateSkillStatus(Long id ,String status){
+        Skills skill = skillsRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Skill not found by id : " + id));
+        SkillStatus skillStatus;
+
+        try {
+            skillStatus = SkillStatus.valueOf(status.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Invalid skill status: " + status);
+        }
+
+        if (skillStatus != SkillStatus.APPROVED &&
+                skillStatus != SkillStatus.REJECTED) {
+            throw new BadRequestException("Only APPROVED or REJECTED status is allowed");
+        }
+
+        skill.setSkillStatus(skillStatus);
+        skillsRepository.save(skill);
+    }
+
 //    Helper methods (unchanged)
+
+    private SkillResponseDTO skillResponseDTO(Skills skills){
+        return SkillResponseDTO.builder()
+                .id(skills.getId())
+                .skillStatus(skills.getSkillStatus())
+                .skill(skills.getSkill())
+                .build();
+    }
+
     private AdminGigResponseDTO adminGigResponseDTO(GIG gig) {
         AdminUserAndClientResponseDTO owner = userAndClientResponseDTO(gig.getUser());
         List<Skills> skills = userSkillsRepository.findSkillByGigId(gig.getId());

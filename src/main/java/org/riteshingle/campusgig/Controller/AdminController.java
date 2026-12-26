@@ -229,9 +229,9 @@ public class AdminController {
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/technical-supports")
     public ResponseEntity<List<AdminTechnicalSupportResponseDTO>> technicalIssues(@RequestParam(required = false, defaultValue = "1") int pageNumber,
-                                                                    @RequestParam(required = false, defaultValue = "10") int pageSize,
-                                                                    @RequestParam(required = false, defaultValue = "ASC") String direction,
-                                                                    @RequestParam(required = false, defaultValue = "createdAt") String field) {
+                                                                                  @RequestParam(required = false, defaultValue = "10") int pageSize,
+                                                                                  @RequestParam(required = false, defaultValue = "ASC") String direction,
+                                                                                  @RequestParam(required = false, defaultValue = "createdAt") String field) {
         Pageable pageable = PageRequest.of(pageNumber - 1, pageSize, Sort.Direction.fromString(direction), field);
         return ResponseEntity.ok(adminService.technicalSupports(pageable));
     }
@@ -242,5 +242,25 @@ public class AdminController {
         adminService.updateTechnicalIssue(id,status);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/skills")
+    public ResponseEntity<List<SkillResponseDTO>> skills(@RequestParam(required = false, defaultValue = "1") int pageNumber,
+                                                         @RequestParam(required = false, defaultValue = "10") int pageSize,
+                                                         @RequestParam(required = false, defaultValue = "ASC") String direction,
+                                                         @RequestParam(required = false, defaultValue = "id") String field,
+                                                         @RequestParam(defaultValue = "PENDING") String status) {
+        Pageable pageable = PageRequest.of(pageNumber - 1, pageSize, Sort.Direction.fromString(direction), field);
+        return ResponseEntity.ok(adminService.pendingSkills(pageable,status));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/skill")
+    public ResponseEntity<AdminTechnicalSupportResponseDTO> updateSkill(@RequestParam Long id,@RequestParam String status) {
+        adminService.updateSkillStatus(id,status);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+
 
 }

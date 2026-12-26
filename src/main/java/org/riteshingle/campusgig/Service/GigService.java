@@ -74,7 +74,7 @@ public class GigService {
         List<Long> newSkills = skillIds.stream().distinct().filter(id -> !userExistingSkills.contains(id)).toList();
 
 //        Find Skills by ID in List
-        List<Skills> skills = skillsRepository.findAllById(newSkills);
+        List<Skills> skills = skillsRepository.findAllByIdInAndSkillStatus(newSkills,SkillStatus.APPROVED);
 
 //        If List is empty then do nothing
         if (newSkills.isEmpty())
@@ -119,7 +119,7 @@ public class GigService {
         List<Long> distinctSkillList = dto.getSkillsId().stream().distinct().toList();
 
 //        Fetch All skills by id
-        List<Skills> skills = skillsRepository.findAllById(distinctSkillList);
+        List<Skills> skills = skillsRepository.findAllByIdInAndSkillStatus(distinctSkillList, SkillStatus.APPROVED);
 
         if (skills.size() != distinctSkillList.size())
             throw new RuntimeException("One or more skills not found");

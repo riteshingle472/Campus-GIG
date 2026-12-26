@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Builder
@@ -23,6 +24,7 @@ public class JobResponseDTO {
     private String jobStatus;
     private String experience;
     private ClientResponseDTO clientResponseDTO;
+    private List<String> requiredJobSkills;
     private LocalDateTime publishAt;
     private String clientFirstName;
     private String clientLastName;

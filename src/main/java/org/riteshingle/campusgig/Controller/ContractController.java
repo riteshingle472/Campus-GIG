@@ -51,7 +51,7 @@ public class ContractController {
     @PatchMapping("/progress")
     public ResponseEntity<ContractDetailsResponseDTO> updateProgress(@RequestParam Long contractId,@RequestParam String progress){
         UserEntity currentProfile = authService.getCurrentProfile();
-        return ResponseEntity.ok(contractService.setProgress(contractId,progress,currentProfile.getId(),currentProfile));
+        return ResponseEntity.ok(contractService.setProgress(contractId,progress,currentProfile));
     }
 
 //    Complete Contract

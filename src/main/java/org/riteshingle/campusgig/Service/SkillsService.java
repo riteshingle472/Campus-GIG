@@ -1,7 +1,10 @@
 package org.riteshingle.campusgig.Service;
 
 import lombok.RequiredArgsConstructor;
+import org.riteshingle.campusgig.Enum.SkillStatus;
+import org.riteshingle.campusgig.Exception.BadRequestException;
 import org.riteshingle.campusgig.Exception.ConflictException;
+import org.riteshingle.campusgig.Exception.ForbiddenException;
 import org.riteshingle.campusgig.Exception.ResourceNotFoundException;
 import org.riteshingle.campusgig.Model.Skills;
 import org.riteshingle.campusgig.Repository.SkillsRepository;
@@ -15,11 +18,12 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SkillsService {
     private final SkillsRepository skillsRepository;
+    private static final String SKILL_PATTERN = "^[A-Z0-9]+(-[A-Z0-9]+)*$";
 
 //    Get Skills
     public List<SkillResponseDTO> getSkills(Pageable pageable){
 //        fetching skills
-        List<Skills> skills = skillsRepository.findAll(pageable).getContent();
+        List<Skills> skills = skillsRepository.skills(pageable);
 //        return in response DTO List
         return skills.stream().map(this::skillResponseDTO).toList();
     }
@@ -34,8 +38,12 @@ public class SkillsService {
 //    Skill by ID
     public SkillResponseDTO getSkill(Long id){
 //        Find skill by ID and return in skill response
-        Skills skills = skillsRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Skill not found with id : " + id));
-        return skillResponseDTO(skills);
+        Skills skill = skillsRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Skill not found with id : " + id));
+
+        if(skill.getSkillStatus() != SkillStatus.APPROVED)
+            throw new ForbiddenException("This skill is not available for use");
+
+        return skillResponseDTO(skill);
     }
 
 //    ADMIN Only () ->
@@ -44,17 +52,22 @@ public class SkillsService {
 //        Check Skill is already exists ?
         Boolean exists = skillsRepository.existsBySkill(skill);
         if(exists) throw new ConflictException("skill already Exist");
-//        Save in DB after capatalize first character
-        skill = skill.substring(0, 1).toUpperCase() + skill.substring(1);
-        Skills skills = Skills.builder().skill(skill).build();
+
+        if (!skill.matches("^[A-Z0-9]+(-[A-Z0-9]+)*$")) {
+            throw new BadRequestException("Skill must be in uppercase kebab-case format");
+        }
+
+        Skills skills = Skills.builder().skill(skill).skillStatus(SkillStatus.PENDING).build();
         skillsRepository.save(skills);
     }
+
 //   helper methods
 //    Skill response DTO () ->
     private SkillResponseDTO skillResponseDTO(Skills skills){
         return SkillResponseDTO.builder()
-                .skill(skills.getSkill())
                 .id(skills.getId())
+                .skillStatus(skills.getSkillStatus())
+                .skill(skills.getSkill())
                 .build();
     }
 }

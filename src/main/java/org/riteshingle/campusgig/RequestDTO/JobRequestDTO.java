@@ -4,6 +4,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 public class JobRequestDTO {
@@ -15,4 +16,5 @@ public class JobRequestDTO {
     private LocalDate deadline;
     private BigDecimal budget;
     private String jobStatus;
+    private List<Long> requiredSkillId;
 }

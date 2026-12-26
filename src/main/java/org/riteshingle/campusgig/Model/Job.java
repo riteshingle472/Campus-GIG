@@ -5,10 +5,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.riteshingle.campusgig.Enum.ExperienceLevel;
@@ -18,6 +15,8 @@ import org.riteshingle.campusgig.Enum.JobStatus;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
 @Entity
@@ -64,6 +63,15 @@ public class Job {
     @JoinColumn(name = "client_id")
     private UserEntity client;
 
+    @ToString.Exclude
+    @ManyToMany
+    @JoinTable(
+            name = "tbl_job_skills",
+            joinColumns = @JoinColumn(name = "job_id"),
+            inverseJoinColumns = @JoinColumn(name = "skill_id")
+    )
+    private List<Skills> requiredSkills = new ArrayList<>();
+    
     @CreationTimestamp
     @Column(updatable = false,nullable = false)
     private LocalDateTime publishAt;

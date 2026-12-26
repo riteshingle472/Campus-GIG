@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.riteshingle.campusgig.Enum.SkillStatus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +25,10 @@ public class Skills {
     @NotBlank(message = "Skill is required..")
     @Column(nullable = false,updatable = false)
     private String skill;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private SkillStatus skillStatus;
 
     @OneToMany(mappedBy = "skill")
     private List<UserSkills> userSkills = new ArrayList<>();

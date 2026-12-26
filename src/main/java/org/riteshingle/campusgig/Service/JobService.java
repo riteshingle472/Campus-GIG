@@ -41,6 +41,7 @@ public class JobService {
     private final AuthService authService;
     private final ObjectMapper objectMapper;
     private final ContractService contractService;
+    private final SkillsRepository skillsRepository;
     private final UserSkillsRepository userSkillsRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final ContractRepository contractRepository;
@@ -63,8 +64,17 @@ public class JobService {
 //        Validate All
         validateDraft(dto);
 
+        List<Skills> requiredJobSkills = new ArrayList<>();
+
+        if (dto.getRequiredSkillId() != null && !dto.getRequiredSkillId().isEmpty()) {
+            List<Long> skillsId = dto.getRequiredSkillId().stream().distinct().toList();
+            requiredJobSkills = skillsRepository.findAllByIdInAndSkillStatus(skillsId,SkillStatus.APPROVED);
+            if (requiredJobSkills.size() != skillsId.size()) {
+                throw new BadRequestException("One or more skills are invalid or not approved");
+            }
+        }
 //        Create Job Entity
-        Job job = createJobEntity(dto);
+        Job job = createJobEntity(dto,requiredJobSkills);
 
 //        Validate DeadLine
         if (dto.getDeadline() == null) throw new BadRequestException("Deadline is required");
@@ -96,11 +106,8 @@ public class JobService {
             JobCategory category = JobCategory.valueOf(dto.getJobCategory().trim().toUpperCase());
             job.setCategory(category);
         }catch (Exception e){
-            throw new InvalidStatusException("Invalid Job Category : "+dto.getExperienceLevel());
+            throw new InvalidStatusException("Invalid Job Category : "+dto.getJobCategory());
         }
-
-        String jobKey = "Job:"+job.getId();
-        JobResponseDTO jobResponseDTO = responseDTO(job);
 
 //        save in DB
         jobRepository.save(job);
@@ -111,10 +118,7 @@ public class JobService {
             String key = "job:draft:" + client.getId() + ":" + dto.getDraftId();
             redisTemplate.delete(key);
         }
-
-        stringRedisTemplate.opsForValue().set(jobKey,objectMapper.writeValueAsString(job), 15, TimeUnit.MINUTES);
-
-       return jobResponseDTO;
+       return responseDTO(job);
     }
 
 //    For -> GIG
@@ -317,6 +321,21 @@ public class JobService {
             throw new BadRequestException("Invalid Job status selection. Job is : "+job.getJobStatus());
 
         validateDraft(dto);
+
+        // Update required skills only if DTO contains them
+        if (dto.getRequiredSkillId() != null) {
+            List<Long> skillsId = dto.getRequiredSkillId().stream().distinct().toList();
+            List<Skills> requiredJobSkills = new ArrayList<>();
+
+            if (!skillsId.isEmpty()) {
+                requiredJobSkills = skillsRepository.findAllByIdInAndSkillStatus(skillsId, SkillStatus.APPROVED);
+                if (requiredJobSkills.size() != skillsId.size())
+                    throw new BadRequestException("One or more skills are invalid or not approved");
+            }
+
+            job.getRequiredSkills().clear();
+            job.getRequiredSkills().addAll(requiredJobSkills);
+        }
 
         // Ownership check
         if (!job.getClient().getId().equals(client.getId())) throw new ForbiddenException("You are not authorized to edit this job");
@@ -656,6 +675,8 @@ public class JobService {
 
     //    Job response DTO
     private JobResponseDTO responseDTO(Job job) {
+        List<Skills> requiredSkills = job.getRequiredSkills();
+        List<String> skills = requiredSkills.stream().map(Skills::getSkill).toList();
         return JobResponseDTO.builder()
                 .id(job.getId())
                 .budget(job.getBudget())
@@ -664,6 +685,7 @@ public class JobService {
                 .description(job.getDescription())
                 .category(job.getCategory().name())
                 .deadline(job.getDeadline())
+                .requiredJobSkills(skills)
                 .experience(job.getExperienceLevel().name())
                 .jobStatus(job.getJobStatus().name())
                 .clientFirstName(job.getClient().getFirstName())   // NEW
@@ -699,12 +721,13 @@ public class JobService {
     }
 
     //    Job Entity
-    private Job createJobEntity(JobRequestDTO dto) {
+    private Job createJobEntity(JobRequestDTO dto,List<Skills> requiredJobSkills) {
         return Job.builder()
                 .title(dto.getTitle())
                 .description(dto.getDescription())
                 .budget(dto.getBudget())
                 .deadline(dto.getDeadline())
+                .requiredSkills(requiredJobSkills)
                 .build();
     }
 
@@ -762,6 +785,7 @@ public class JobService {
                 .map(skill -> SkillResponseDTO.builder()
                         .id(skill.getId())
                         .skill(skill.getSkill())
+                        .skillStatus(skill.getSkillStatus())
                         .build())
                 .toList();
 

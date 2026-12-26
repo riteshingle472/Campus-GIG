@@ -1,7 +1,6 @@
 
 package org.riteshingle.campusgig;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -15,22 +14,13 @@ import org.riteshingle.campusgig.Model.Job;
 import org.riteshingle.campusgig.Model.UserEntity;
 import org.riteshingle.campusgig.Repository.JobRepository;
 import org.riteshingle.campusgig.Repository.SaveJobRepository;
-import org.riteshingle.campusgig.ResponseDTO.BookmarkResponseDTO;
 import org.riteshingle.campusgig.Service.AuthService;
 import org.riteshingle.campusgig.Service.BookmarkService;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -46,9 +36,6 @@ class BookmarkJobServiceTest {
 
     @Mock
     private SaveJobRepository saveJobRepository;
-
-    @Mock
-    private StringRedisTemplate stringRedisTemplate;
 
     @Mock
     private UserEntity currentProfile;

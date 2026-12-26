@@ -1,31 +1,28 @@
+
 services:
-  # 1. MySQL (Docker me chalega, data local folder ./mysql-data me save hoga)
   mysqldb:
     image: mysql:8.0
     container_name: campus-mysql
-    restart: always
+    restart: unless-stopped
     environment:
       MYSQL_DATABASE: campus_gig
-      MYSQL_ROOT_PASSWORD: "${DB_PASSWORD:-root}"
-    ports:
-      - "3307:3306"
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
     volumes:
       - mysql_data:/var/lib/mysql
     networks:
       - campus-network
     healthcheck:
-      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${DB_USERNAME:-root}", "-p${DB_PASSWORD:-root}" ]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD}"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
 
-  # 2. Redis
   redis:
     image: redis:7-alpine
     container_name: campus-redis
-    restart: always
-    ports:
-      - "6379:6379"
+    restart: unless-stopped
     volumes:
       - redis_data:/data
     networks:
@@ -36,34 +33,38 @@ services:
       timeout: 5s
       retries: 5
 
-  # 3. Spring Boot App
   app:
     build:
       context: .
       dockerfile: Dockerfile
     image: campus-gig:1.0
     container_name: campus-app
-    restart: always
+    restart: unless-stopped
     ports:
       - "8080:8080"
     environment:
-      SPRING_DATASOURCE_URL: "jdbc:mysql://mysqldb:3306/campus_gig?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true"
-      SPRING_DATASOURCE_DRIVER_CLASS_NAME: "com.mysql.cj.jdbc.Driver"
-      SPRING_DATASOURCE_USERNAME: "${DB_USERNAME:-root}"
-      SPRING_DATASOURCE_PASSWORD: "${DB_PASSWORD:-root}"
-      SPRING_JPA_HIBERNATE_DDL_AUTO: "update"
+      DB_URL: jdbc:mysql://mysqldb:3306/campus_gig?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      DB_DRIVER: com.mysql.cj.jdbc.Driver
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
 
-      SPRING_DATA_REDIS_HOST: "redis"
-      SPRING_DATA_REDIS_PORT: "6379"
+      MAIN_ADMIN_EMAIL: ${MAIN_ADMIN_EMAIL}
+      MAIN_ADMIN_PASSWORD: ${MAIN_ADMIN_PASSWORD}
+      MAIN_ADMIN_NAME: ${MAIN_ADMIN_NAME}
+      MAIN_ADMIN_CONTACT: ${MAIN_ADMIN_CONTACT}
 
-      DB_URL: "jdbc:mysql://mysqldb:3306/campus_gig?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true"
-      DB_DRIVER: "com.mysql.cj.jdbc.Driver"
-      DB_USERNAME: "${DB_USERNAME:-root}"
-      DB_PASSWORD: "${DB_PASSWORD:-root}"
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysqldb:3306/campus_gig?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
 
-      MAIL_USERNAME: "${MAIL_USERNAME}"
-      MAIL_PASSWORD: "${MAIL_PASSWORD}"
-      MAIN_ADMIN_EMAIL: "${MAIN_ADMIN_EMAIL}"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
 
     depends_on:
       mysqldb:
@@ -80,4 +81,3 @@ networks:
 volumes:
   mysql_data:
   redis_data:
-
