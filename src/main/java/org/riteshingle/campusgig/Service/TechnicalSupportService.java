@@ -48,7 +48,7 @@ public class TechnicalSupportService {
                 "\n" +
                 "Thank you for contacting Campus GIG Support.\n" +
                 "\n" +
-                "We have successfully received your "+dto.getSubject()+" technical issue. Our Campus GIG support team will review the issue and work to resolve it within 24 to 48 hours.\n" +
+                "We have successfully received your ["+dto.getSubject()+"] technical issue. Our Campus GIG support team will review the issue and work to resolve it within 24 to 48 hours.\n" +
                 "\n" +
                 "If we need any additional information from you, our team will contact you.\n" +
                 "\n" +
@@ -58,7 +58,7 @@ public class TechnicalSupportService {
                 "Campus GIG Team";
 
         try {
-//            emailService.sendMail(currentProfile.getEmail(),subject,body);
+            emailService.sendMail(currentProfile.getEmail(),subject,body);
         }catch (Exception e){
             throw  new EmailSendingException("Failed to send technical support confirmation email"+ e);
         }

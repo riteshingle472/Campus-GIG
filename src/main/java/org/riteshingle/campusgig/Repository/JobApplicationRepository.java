@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -49,4 +50,20 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     List<Object[]> getApplicationGrowth(
             @Param("fromDate") LocalDateTime fromDate,
             @Param("toDate") LocalDateTime toDate);
+
+    @Modifying
+    @Query("""
+                UPDATE JobApplication ja
+                SET ja.jobApplicationStatus = :rejected
+                WHERE ja.job.id = :jobId
+                AND ja.id != :acceptedApplicationId
+                AND ja.jobApplicationStatus IN (:applied, :shortlisted)
+            """)
+    int rejectOtherApplications(
+            @Param("jobId") Long jobId,
+            @Param("acceptedApplicationId") Long acceptedApplicationId,
+            @Param("rejected") JobApplicationStatus rejected,
+            @Param("applied") JobApplicationStatus applied,
+            @Param("shortlisted") JobApplicationStatus shortlisted
+    );
 }

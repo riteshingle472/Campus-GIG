@@ -117,7 +117,6 @@ public class BookmarkService {
     }
 
 //    Get Bookmarks
-//    @Cacheable(key = "@authService.getCurrentProfile().getGig().getId()  + '_' + #page + '_' + #size + '_'", value = "bookmarks")
     public List<BookmarkResponseDTO> bookmarkJobs(int page,int size) {
 //        Get Current Logged-in Profile
         UserEntity currentProfile = authService.getCurrentProfile();

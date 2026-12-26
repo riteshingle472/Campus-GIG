@@ -49,6 +49,7 @@ public class JobService {
     private final StringRedisTemplate stringRedisTemplate;
     private final NotificationService notificationService;
     private final ReviewRepository reviewRepository;
+    private final EmailService emailService;
 
 
 //    For -> client
@@ -471,18 +472,13 @@ public class JobService {
         }
 
 //        Reject All Proposal except one
-        List<JobApplication> applicantsList = jobApplicationRepository.findByJob(job);
-        for (JobApplication application : applicantsList) {
-            if((application.getJobApplicationStatus().equals(JobApplicationStatus.APPLIED)
-                    || application.getJobApplicationStatus().equals(JobApplicationStatus.SHORTLISTED))
-                    && !jobApplication.getId().equals(application.getId()))
-            {
-                application.setJobApplicationStatus(JobApplicationStatus.REJECTED);
-            }
-        }
-
-//        Save all rejected Proposals in DB
-        jobApplicationRepository.saveAll(applicantsList);
+        jobApplicationRepository.rejectOtherApplications(
+                job.getId(),
+                jobApplication.getId(),
+                JobApplicationStatus.REJECTED,
+                JobApplicationStatus.APPLIED,
+                JobApplicationStatus.SHORTLISTED
+        );
 
 //        Set Job Closed and save it in DB
         job.setJobStatus(JobStatus.CLOSED);
@@ -505,6 +501,28 @@ public class JobService {
                 "A new contract has been created for \"" + job.getTitle() + "\"",
                 contract.getId()
         );
+
+        String subject = "Congratulations! Your Job Application Has Been Accepted";
+        String body = "Hi "+jobApplication.getGig().getUser().getFirstName()+",\n" +
+                "\n" +
+                "Congratulations!\n" +
+                "\n" +
+                "We are pleased to inform you that your application for ["+jobApplication.getJob().getTitle()+"] has been accepted by the client on Campus GIG.\n" +
+                "\n" +
+                "The client has selected you for this opportunity, and your contract process will now move forward.\n" +
+                "\n" +
+                "Please log in to your Campus GIG account to check your application and contract details.\n" +
+                "\n" +
+                "We wish you all the best for your upcoming work!\n" +
+                "\n" +
+                "Best Regards,\n" +
+                "Team Campus GIG";
+
+        try{
+            emailService.sendMail(jobApplication.getGig().getUser().getEmail(),subject,body);
+        }catch (Exception e) {
+            throw new EmailSendingException("Failed to send email" + e);
+        }
     }
 
 //    Reject Proposals
@@ -531,6 +549,26 @@ public class JobService {
 //        Reject Proposal
         jobApplication.setJobApplicationStatus(JobApplicationStatus.REJECTED);
         jobApplicationRepository.save(jobApplication);
+
+        try {
+            String subject = "Update on Your Job Application – Campus GIG";
+            String body = "Hi "+jobApplication.getGig().getUser().getFirstName()+",\n" +
+                    "\n" +
+                    "Thank you for your interest in this opportunity and for taking the time to apply for "+jobApplication.getJob().getTitle()+" on Campus GIG.\n" +
+                    "\n" +
+                    "After careful consideration, we regret to inform you that your application has not been selected for this opportunity.\n" +
+                    "\n" +
+                    "Please don't be discouraged. There are many more opportunities waiting for you on Campus GIG. Keep exploring and applying for jobs that match your skills and interests.\n" +
+                    "\n" +
+                    "We appreciate your effort and wish you the very best in your future endeavors!\n" +
+                    "\n" +
+                    "Best Regards,\n" +
+                    "Team Campus GIG";
+            emailService.sendMail(jobApplication.getGig().getUser().getEmail(),subject,body);
+        }
+        catch (Exception e){
+            throw new EmailSendingException("Failed to send Email ..");
+        }
     }
 
 //    For -> client
@@ -557,6 +595,29 @@ public class JobService {
 
         jobApplication.setJobApplicationStatus(JobApplicationStatus.SHORTLISTED);
         jobApplicationRepository.save(jobApplication);
+
+        String subject = "Congratulations! Your Application Has Been Shortlisted – Campus GIG";
+        String body =  "Hi "+jobApplication.getGig().getUser().getFirstName()+",\n" +
+                "\n" +
+                "Great news!\n" +
+                "\n" +
+                "We are pleased to inform you that your application for [Job Title] on Campus GIG has been shortlisted by the client.\n" +
+                "\n" +
+                "Your profile has been selected for further consideration, and you are one step closer to securing this opportunity.\n" +
+                "\n" +
+                "Please keep an eye on your Campus GIG account for further updates regarding your application.\n" +
+                "\n" +
+                "Thank you for your interest in Campus GIG. We wish you the best of luck with the next steps!\n" +
+                "\n" +
+                "Best Regards,\n" +
+                "Team Campus GIG";
+
+        try{
+            emailService.sendMail(jobApplication.getGig().getUser().getEmail(),subject,body);
+        }
+        catch (Exception e){
+            throw new EmailSendingException("Failed to send Email ..");
+        }
     }
 
 //    helper methods

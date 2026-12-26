@@ -113,7 +113,7 @@ public class AdminService {
                 "This is an automated email. Please do not reply directly to this email.\n";
 
         try {
-//            emailService.sendMail(admin.getEmail(),subject,body);
+            emailService.sendMail(admin.getEmail(),subject,body);
         }catch (Exception e){
             throw  new EmailSendingException("Failed to send Welcome email"+ e);
         }
@@ -343,7 +343,7 @@ public class AdminService {
         }
 
         try {
-//            emailService.sendMail(admin.getEmail(),subject,body);
+            emailService.sendMail(admin.getEmail(),subject,body);
         }catch (Exception e){
             throw  new EmailSendingException("Failed to send technical support confirmation email"+ e);
         }
@@ -854,7 +854,7 @@ public class AdminService {
                     "This is an automated email. Please do not reply directly to this email.\n";
 
             try {
-//                emailService.sendMail(reporter.getEmail(),subject,body);
+                emailService.sendMail(reporter.getEmail(),subject,body);
             }catch (Exception e){
                 throw  new EmailSendingException("Failed to send technical support email"+ e);
             }
