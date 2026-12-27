@@ -68,8 +68,8 @@ public class AuthController {
 
 //    Refresh Token
     @GetMapping("/refresh-token")
-    public ResponseEntity<Map<String, Object>> refreshToken(@CookieValue(name = "RefreshToken") String refreshToken, HttpServletResponse response) {
-        return ResponseEntity.ok(authService.refreshToken(refreshToken, response));
+    public ResponseEntity<Map<String, Object>> refreshToken(@CookieValue(name = "RefreshToken") String refreshToken) {
+        return ResponseEntity.ok(authService.refreshToken(refreshToken));
     }
 
 //    User Profile

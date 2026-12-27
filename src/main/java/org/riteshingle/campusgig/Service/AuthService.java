@@ -117,7 +117,7 @@ public class AuthService {
 //    Login
     public Map<String, String> login(LoginRequestDTO dto, HttpServletResponse response) {
 //        Token Expiry
-        Date ACCESS_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (21 * 24 * 60 * 1000));
+        Date ACCESS_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (30 * 60 * 1000));
         Date REFRESH_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (7 * 24 * 60 * 60 * 1000));
 
 //        Authentication Manager for Matching password
@@ -341,41 +341,31 @@ public class AuthService {
     }
 
 //    Refresh Token — unchanged
-    public Map<String, Object> refreshToken(String refreshToken, HttpServletResponse response){
+    public Map<String, Object> refreshToken(String refreshToken){
 //        Tokens Expiry
-        Date ACCESS_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (21 * 24 * 60 * 60 * 1000));
-        Date REFRESH_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (21 * 24 * 60 * 60 * 1000));
+        Date ACCESS_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (30 * 60 * 1000));
 
-//        Get Current Logged-in Profile
-        UserEntity currentProfile = getCurrentProfile();
+        // 1. Refresh token expiry check
+        if (jwtUtils.isExpire(refreshToken)) {
+            throw new UnauthorizedException("Refresh token expired");
+        }
+
+        // 2. Refresh token se email extract
+        String email = jwtUtils.extractEmail(refreshToken);
+
+        // 3. Email se user fetch
+        UserEntity currentProfile = userEntityRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
 //        Get Refresh Token By user
         RefreshToken refresh = refreshTokenRepository.findByUser(currentProfile)
                 .orElseThrow(() -> new ResourceNotFoundException("Refresh Token not found with : " + currentProfile.getId() + "..."));
 
-//        Throw Exception if Token is Expired
-        if(jwtUtils.isExpire(refreshToken)){
-            throw new RuntimeException("Token Expired");
-        }
+        if(!refreshToken.equals(refresh.getRefreshToken()))
+            throw new UnauthorizedException("Refresh token not matched");
 
 //        Generate Both Token
         String accessToken = jwtUtils.generateToken(currentProfile.getEmail(), ACCESS_TOKEN_EXPIRY, currentProfile.getRoles());
-        refreshToken = jwtUtils.generateToken(currentProfile.getEmail(), REFRESH_TOKEN_EXPIRY, currentProfile.getRoles());
-
-//        Create Refresh Token Cookie
-        ResponseCookie cookie = ResponseCookie.from("RefreshToken", refreshToken)
-                .maxAge(Duration.ofDays(7))
-                .secure(false)
-                .httpOnly(true)
-                .sameSite("Lax")
-                .path("/auth/refresh-token")
-                .build();
-//        Set Cookie in headers
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-
-//        Save Refresh Token
-        refresh.setRefreshToken(refreshToken);
-        refreshTokenRepository.save(refresh);
-
         return Map.of("Access Token", accessToken);
     }
 

@@ -13,7 +13,6 @@ import org.riteshingle.campusgig.AdminRequestDTO.AdminAuthDTO;
 import org.riteshingle.campusgig.ResponseDTO.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -123,7 +122,7 @@ public class AdminService {
 //    Admin Login
     public Map<String, String> login(AdminAuthDTO dto, HttpServletResponse response) {
 //        Token Expiry
-        Date ACCESS_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (15 * 60 * 1000));
+        Date ACCESS_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (30 * 60 * 1000));
         Date REFRESH_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (7 * 24 * 60 * 60 * 1000));
 
 //        Get Admin By email
@@ -165,7 +164,7 @@ public class AdminService {
                 adminRefreshToken.setRefreshToken(refresh);
                 adminRefreshTokenRepository.save(adminRefreshToken);
             } else {
-//                If token is not expired then getting existing token
+//                If token is not expired then get existing token
                 refresh = adminRefreshToken.getRefreshToken();
             }
         }
@@ -180,7 +179,7 @@ public class AdminService {
         ResponseCookie cookie = ResponseCookie.from("RefreshToken", refresh)
                 .httpOnly(true)
                 .secure(false)
-                .path("/api/auth/refresh-token")
+                .path("/api/admin/refresh-token")
                 .maxAge(Duration.ofDays(7))
                 .sameSite("Lax")
                 .build();
@@ -188,6 +187,34 @@ public class AdminService {
 
 //        Generating new Access Token
         String accessToken = jwtUtils.generateToken(dto.getEmail(), ACCESS_TOKEN_EXPIRY, admin.getRoles());
+        return Map.of("Access Token", accessToken);
+    }
+
+//    Refresh Token
+    public Map<String, Object> refreshToken(String refreshToken, HttpServletResponse response){
+//        Tokens Expiry
+        Date ACCESS_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (30 * 60 * 1000));
+
+        // 1. Refresh token expiry check
+        if (jwtUtils.isExpire(refreshToken)) {
+            throw new UnauthorizedException("Refresh token expired");
+        }
+
+        // 2. Refresh token se email extract
+        String email = jwtUtils.extractEmail(refreshToken);
+
+        // 3. Email se user fetch
+        Admin currentAdmin = adminRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Admin not found"));;
+
+//        Get Refresh Token By user
+        AdminRefreshToken refresh = adminRefreshTokenRepository.findByAdmin(currentAdmin).orElseThrow(() -> new ResourceNotFoundException("Refresh token not found for id : "+currentAdmin.getId()));
+
+        if(!refreshToken.equals(refresh.getRefreshToken()))
+            throw new UnauthorizedException("Refresh token not matched");
+
+//        Generate Both Token
+        String accessToken = jwtUtils.generateToken(currentAdmin.getEmail(), ACCESS_TOKEN_EXPIRY, currentAdmin.getRoles());
         return Map.of("Access Token", accessToken);
     }
 
@@ -602,12 +629,6 @@ public class AdminService {
 
         return new ArrayList<>(growthMap.values());
     }
-
-//    public void adminMail(AdminSendMailRequestDTO requestDTO){
-//        boolean exists = userEntityRepository.existsByEmail(requestDTO.getTo());
-//        if(!exists) throw new ResourceNotFoundException("User not exists by : "+requestDTO.getTo());
-//        notificationService.sendMail(requestDTO.getTo(),requestDTO.getSubject(),requestDTO.getBody());
-//    }
 
 //    Get Gig by ID
     public AdminGigResponseDTO gig(Long gigId) {

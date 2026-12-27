@@ -36,26 +36,30 @@ public class JwtRequestFilter extends OncePerRequestFilter {
         }
 
         String jwt = header.substring(7);
-        String email = jwtUtils.extractEmail(jwt);
-        String role = jwtUtils.extractRole(jwt);
 
-        if (email != null &&
-                SecurityContextHolder.getContext().getAuthentication() == null) {
+        try {
+            String email = jwtUtils.extractEmail(jwt);
+            String role = jwtUtils.extractRole(jwt);
+            if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                UserDetails userDetails;
 
-            UserDetails userDetails;
+                if (role.equals(Roles.ADMIN.name())) {
+                    userDetails = adminUserDetailsService.loadUserByUsername(email);
+                } else {
+                    userDetails = customUserDetailsService.loadUserByUsername(email);
+                }
 
-            if (role.equals(Roles.ADMIN.name())) {
-                userDetails = adminUserDetailsService.loadUserByUsername(email);
-            } else {
-                userDetails = customUserDetailsService.loadUserByUsername(email);
+                if (jwtUtils.validateToken(jwt, userDetails)) {
+                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                }
             }
+        } catch (io.jsonwebtoken.JwtException |
+                 IllegalArgumentException e) {
 
-            if (jwtUtils.validateToken(jwt, userDetails)) {
-                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userDetails,null,userDetails.getAuthorities());
-
-                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-            }
+            SecurityContextHolder.clearContext();
         }
 
         filterChain.doFilter(request,response);

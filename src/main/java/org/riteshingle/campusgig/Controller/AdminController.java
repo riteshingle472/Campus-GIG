@@ -39,6 +39,12 @@ public class AdminController {
         return ResponseEntity.ok(adminService.login(adminAuthDTO, response));
     }
 
+    //    Admin Login
+    @GetMapping("/refresh-token")
+    public ResponseEntity<Map<String, Object>> refreshToken(@CookieValue(value = "RefreshToken") String refreshToken ,HttpServletResponse response) {
+        return ResponseEntity.ok(adminService.refreshToken(refreshToken, response));
+    }
+
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/admins")
     public ResponseEntity<List<AdminResponseDTO>> admins(@RequestParam(required = false,defaultValue = "1") int page,
@@ -113,13 +119,6 @@ public class AdminController {
                                                                     @RequestParam(required = false) LocalDate to) {
         return ResponseEntity.ok(adminService.growthChart(from,to));
     }
-
-//    @PreAuthorize("hasRole('ADMIN')")
-//    @PostMapping("/mail")
-//    public ResponseEntity<?> sendMail(@RequestBody AdminSendMailRequestDTO requestDTO) {
-//        adminService.adminMail(requestDTO);
-//        return ResponseEntity.noContent().build();
-//    }
 
 //    GIGs API
     @PreAuthorize("hasRole('ADMIN')")
