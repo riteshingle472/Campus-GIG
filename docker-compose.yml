@@ -5,7 +5,7 @@ services:
     container_name: campus-mysql
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: campus_gig
+      MYSQL_DATABASE: campus_gig_mysql
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       MYSQL_USER: ${DB_USERNAME}
       MYSQL_PASSWORD: ${DB_PASSWORD}
@@ -21,7 +21,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: campus-redis
+    container_name: campus-gig-redis
     restart: unless-stopped
     volumes:
       - redis_data:/data
@@ -38,7 +38,7 @@ services:
       context: .
       dockerfile: Dockerfile
     image: campus-gig:1.0
-    container_name: campus-app
+    container_name: campus-gig-app
     restart: unless-stopped
     ports:
       - "8080:8080"
