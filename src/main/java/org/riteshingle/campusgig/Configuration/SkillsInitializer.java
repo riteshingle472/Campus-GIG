@@ -19,32 +19,148 @@ public class SkillsInitializer implements CommandLineRunner {
     public void run(String @NonNull ... args) {
 
         List<String> predefinedSkills = List.of(
-                "Java",
-                "Spring Boot",
-                "Spring Security",
-                "Hibernate",
-                "MySQL",
-                "PostgreSQL",
-                "MongoDB",
-                "Redis",
-                "Docker",
-                "Kubernetes",
+
+                // DEVELOPMENT
+                "FRONTEND-DEVELOPMENT",
+                "BACKEND-DEVELOPMENT",
+                "FULL-STACK-DEVELOPMENT",
+                "WEB-DEVELOPMENT",
+                "MOBILE-APP-DEVELOPMENT",
+                "ANDROID-DEVELOPMENT",
+                "IOS-DEVELOPMENT",
+                "SOFTWARE-DEVELOPMENT",
+                "API-DEVELOPMENT",
+                "MICROSERVICES-DEVELOPMENT",
+
+                // PROGRAMMING LANGUAGES
+                "JAVA",
+                "PYTHON",
+                "JAVASCRIPT",
+                "TYPESCRIPT",
+                "C",
+                "CPP",
+                "CSHARP",
+                "PHP",
+                "GO",
+                "KOTLIN",
+                "SWIFT",
+
+                // JAVA TECHNOLOGIES
+                "SPRING-BOOT",
+                "SPRING-SECURITY",
+                "HIBERNATE",
+                "SPRING-DATA-JPA",
+                "MICROSERVICES",
+                "REST-API",
+                "GRAPHQL",
+                "WEBSOCKET",
+                "JWT",
+                "OAUTH2",
+
+                // FRONTEND TECHNOLOGIES
                 "HTML",
                 "CSS",
-                "JavaScript",
-                "React",
-                "Angular",
-                "Node.js",
-                "Python",
-                "C",
-                "C++",
-                "Git",
-                "GitHub",
-                "REST API",
-                "Microservices",
-                "AWS"
-        );
+                "REACT",
+                "NEXT-JS",
+                "ANGULAR",
+                "VUE-JS",
+                "TAILWIND-CSS",
+                "BOOTSTRAP",
+                "REDUX",
 
+                // DATABASE
+                "MYSQL",
+                "POSTGRESQL",
+                "MONGODB",
+                "ORACLE-DATABASE",
+                "SQL-SERVER",
+                "REDIS",
+                "ELASTICSEARCH",
+                "DATABASE-DESIGN",
+                "SQL",
+
+                // DEVOPS AND CLOUD
+                "DOCKER",
+                "KUBERNETES",
+                "JENKINS",
+                "AWS",
+                "AZURE",
+                "GOOGLE-CLOUD",
+                "LINUX",
+                "GIT",
+                "GITHUB",
+                "GITLAB",
+                "CI-CD",
+                "TERRAFORM",
+
+                // DESIGN
+                "UI-DESIGN",
+                "UX-DESIGN",
+                "UI-UX-DESIGN",
+                "GRAPHIC-DESIGN",
+                "LOGO-DESIGN",
+                "WEB-DESIGN",
+                "FIGMA",
+                "ADOBE-PHOTOSHOP",
+                "ADOBE-ILLUSTRATOR",
+                "CANVA",
+
+                // VIDEO AND AUDIO
+                "VIDEO-EDITING",
+                "MOTION-GRAPHICS",
+                "VIDEO-PRODUCTION",
+                "VIDEO-ANIMATION",
+                "2D-ANIMATION",
+                "3D-ANIMATION",
+                "AFTER-EFFECTS",
+                "PREMIERE-PRO",
+                "DAVINCI-RESOLVE",
+                "AUDIO-EDITING",
+                "PODCAST-EDITING",
+
+                // DIGITAL MARKETING
+                "DIGITAL-MARKETING",
+                "SEO",
+                "SOCIAL-MEDIA-MARKETING",
+                "CONTENT-MARKETING",
+                "EMAIL-MARKETING",
+                "GOOGLE-ADS",
+                "FACEBOOK-ADS",
+                "COPYWRITING",
+                "CONTENT-WRITING",
+
+                // AI AND DATA
+                "ARTIFICIAL-INTELLIGENCE",
+                "MACHINE-LEARNING",
+                "DEEP-LEARNING",
+                "GENERATIVE-AI",
+                "PROMPT-ENGINEERING",
+                "DATA-SCIENCE",
+                "DATA-ANALYSIS",
+                "POWER-BI",
+                "TABLEAU",
+
+                // TESTING
+                "SOFTWARE-TESTING",
+                "MANUAL-TESTING",
+                "AUTOMATION-TESTING",
+                "SELENIUM",
+                "JUNIT",
+                "MOCKITO",
+                "POSTMAN",
+
+                // OTHER SKILLS
+                "CONTENT-CREATION",
+                "TECHNICAL-WRITING",
+                "BLOG-WRITING",
+                "TRANSLATION",
+                "DATA-ENTRY",
+                "VIRTUAL-ASSISTANT",
+                "WORDPRESS-DEVELOPMENT",
+                "E-COMMERCE-DEVELOPMENT",
+                "GAME-DEVELOPMENT",
+                "BLOCKCHAIN-DEVELOPMENT"
+        );
         for (String skill : predefinedSkills) {
 
             if (!skillsRepository.existsBySkill(skill)) {
