@@ -294,7 +294,7 @@ public class GigService {
 
         notificationService.notify(job.getClient(),NotificationType.NEW_PROPOSAL, "New Job Proposal",
                 currentProfile.getFirstName() + " has submitted a proposal for \"" + job.getTitle() + "\".",
-                newJobApplication.getId()
+                job.getId()
         );
     }
 
