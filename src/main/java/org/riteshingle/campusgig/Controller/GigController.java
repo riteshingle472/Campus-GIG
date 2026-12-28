@@ -22,12 +22,13 @@ public class GigController {
     private final GigService gigService;
 
 //    Become a GIG
-    @PreAuthorize("hasRole('CLIENT')")
-    @PostMapping("/become-gig")
-    public ResponseEntity<?> becomeGig(@RequestBody BecomeGigRequestDTO dto){
-        gigService.becomeGig(dto);
-        return ResponseEntity.status(HttpStatus.CREATED).build();
-    }
+// Become a GIG
+@PreAuthorize("hasRole('CLIENT')")
+@PostMapping("/become-gig")
+public ResponseEntity<?> becomeGig(@RequestBody BecomeGigRequestDTO dto) {
+    gigService.becomeGig(dto);
+    return ResponseEntity.status(HttpStatus.CREATED).build();
+}
 
 //    Add Skills
     @PreAuthorize("hasRole('GIG')")
@@ -62,15 +63,19 @@ public class GigController {
     }
 
 //    Get All GIG Proposals
-    @PreAuthorize("hasRole('GIG')")
-    @GetMapping("/proposals")
-    public ResponseEntity<List<JobApplicationSortingAndFilteringResponseDTO>> getAllJobApplication(
-            @RequestBody JobApplicationFilterAndSortingRequestDTO dto,
-            @RequestParam(required = false, defaultValue = "10") int pageSize,
-            @RequestParam(required = false, defaultValue = "1") int pageNumber){
-        Pageable pageable = PageRequest.of(pageNumber - 1, pageSize);
-        return ResponseEntity.ok(gigService.getAllJobApplication(dto, pageable));
-    }
+@GetMapping("/proposals")
+@PreAuthorize("hasRole('GIG')")
+public ResponseEntity<List<JobApplicationSortingAndFilteringResponseDTO>>
+getAllJobApplication(
+        @ModelAttribute JobApplicationFilterAndSortingRequestDTO dto,
+        @RequestParam(required = false, defaultValue = "10") int pageSize,
+        @RequestParam(required = false, defaultValue = "1") int pageNumber
+) {
+    Pageable pageable = PageRequest.of(pageNumber - 1, pageSize);
+    return ResponseEntity.ok(
+            gigService.getAllJobApplication(dto, pageable)
+    );
+}
 
 //    GIG Profile
     @PreAuthorize("hasRole('GIG')")
