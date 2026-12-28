@@ -53,7 +53,8 @@ public class ReviewController {
     @PreAuthorize("hasRole('CLIENT') or hasRole('GIG')")
     @GetMapping("/review/{contractId}/mine")
     public ResponseEntity<ReviewResponseDTO> getMyReview(@PathVariable Long contractId) {
-        return ResponseEntity.ok(reviewService.getMyReview(contractId));
+        Long reviewerId = authService.getCurrentProfile().getId();
+        return ResponseEntity.ok(reviewService.getMyReview(contractId,reviewerId));
     }
 
     @PreAuthorize("hasRole('CLIENT') or hasRole('GIG')")

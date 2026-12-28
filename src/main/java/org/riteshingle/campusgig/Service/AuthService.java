@@ -250,6 +250,10 @@ public class AuthService {
 //        Get Current Logged-in Profile
         UserEntity currentProfile = this.getCurrentProfile();
 
+        if(currentProfile.getIsVerified()){
+            throw new IllegalArgumentException("User is already Verified !");
+        }
+
         String key = "Verification:"+currentProfile.getId()+":OTP:";
         Object redisOTP = redisTemplate.opsForValue().get(key);
 

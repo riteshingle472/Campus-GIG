@@ -191,7 +191,7 @@ public class AdminService {
     }
 
 //    Refresh Token
-    public Map<String, Object> refreshToken(String refreshToken, HttpServletResponse response){
+    public Map<String, Object> refreshToken(String refreshToken){
 //        Tokens Expiry
         Date ACCESS_TOKEN_EXPIRY = new Date(System.currentTimeMillis() + (30 * 60 * 1000));
 
@@ -205,7 +205,7 @@ public class AdminService {
 
         // 3. Email se user fetch
         Admin currentAdmin = adminRepository.findByEmail(email)
-                .orElseThrow(() -> new ResourceNotFoundException("Admin not found"));;
+                .orElseThrow(() -> new ResourceNotFoundException("Admin not found"));
 
 //        Get Refresh Token By user
         AdminRefreshToken refresh = adminRefreshTokenRepository.findByAdmin(currentAdmin).orElseThrow(() -> new ResourceNotFoundException("Refresh token not found for id : "+currentAdmin.getId()));
@@ -675,7 +675,7 @@ public class AdminService {
         if (!AdminStatus.ACTIVE.equals(currentAdmin.getAdminStatus()) || !currentAdmin.getAdminAccessStatus().equals(AdminAccessStatus.ALLOWED))
             throw new UnauthorizedException("Your admin account is not active or approved. You can't do any changes & access the Admin Panel.");
 
-        return userEntityRepository.findAll(pageable).stream().map(this::userAndClientResponseDTO).toList();
+        return userEntityRepository.findAllClientsByRole(Roles.CLIENT,pageable).stream().map(this::userAndClientResponseDTO).toList();
     }
 
 //    Get Job by ID
@@ -931,6 +931,7 @@ public class AdminService {
 
         List<SkillResponseDTO> skillResponseDTOS = skills.stream().map(skill -> SkillResponseDTO.builder()
                 .skill(skill.getSkill())
+                .skillStatus(skill.getSkillStatus())
                 .id(skill.getId())
                 .build()
         ).toList();
@@ -963,6 +964,7 @@ public class AdminService {
                 .id(user.getId())
                 .isVerified(user.getIsVerified())
                 .dob(user.getDob())
+                .role(user.getRoles().toString())
                 .build();
     }
 
@@ -995,6 +997,7 @@ public class AdminService {
 
     private AdminReportResponseDTO reportResponseDTO(Report report) {
         return AdminReportResponseDTO.builder()
+                .id(report.getId())
                 .reportStatus(report.getReportStatus().name())
                 .description(report.getDescription())
                 .reason(report.getReportReason().name())

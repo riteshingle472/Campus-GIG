@@ -41,8 +41,8 @@ public class AdminController {
 
     //    Admin Login
     @GetMapping("/refresh-token")
-    public ResponseEntity<Map<String, Object>> refreshToken(@CookieValue(value = "RefreshToken") String refreshToken ,HttpServletResponse response) {
-        return ResponseEntity.ok(adminService.refreshToken(refreshToken, response));
+    public ResponseEntity<Map<String, Object>> refreshToken(@CookieValue(value = "RefreshToken") String refreshToken) {
+        return ResponseEntity.ok(adminService.refreshToken(refreshToken));
     }
 
     @PreAuthorize("hasRole('ADMIN')")

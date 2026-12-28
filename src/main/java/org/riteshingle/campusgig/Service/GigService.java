@@ -317,7 +317,7 @@ public class GigService {
 
 //        Get Job Application
         JobApplication jobApplication = jobApplicationRepository.findByGigAndJobAndJobApplicationStatus(gig.getId(),job.getId(),JobApplicationStatus.APPLIED)
-            .orElseThrow(() -> new ResourceNotFoundException("Job Application not found by Job Id or gig ID.."));
+            .orElseThrow(() -> new ResourceNotFoundException("Job Application not found by Job Id : "+jobId));
 
 //        Check GIG authority
         if (jobApplication.getGig() == null || !gig.getId().equals(jobApplication.getGig().getId()))
@@ -490,6 +490,7 @@ public class GigService {
                 .map(us -> SkillResponseDTO.builder()
                         .id(us.getSkill().getId())
                         .skill(us.getSkill().getSkill())
+                        .skillStatus(us.getSkill().getSkillStatus())
                         .build())
                 .toList();
 

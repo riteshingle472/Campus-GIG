@@ -14,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -29,11 +30,10 @@ public class ReportService {
         Contract contract = contractRepository.findById(dto.getContractId())
                 .orElseThrow(() -> new ResourceNotFoundException("Contract not found..."));
 
-//        Check Contract must ACTIVE/COMPLETE
-        if (!contract.getContractStatus().equals(ContractStatus.ACTIVE) &&
-                !contract.getContractStatus().equals(ContractStatus.COMPLETE)) {
-            throw new InvalidStatusException("Report can only be submitted for an active or completed contract");
-        }
+//      Check Contract must ACTIVE/COMPLETE
+//        if (contract.getContractStatus().equals(ContractStatus.WITHDRAWN)) {
+//            throw new InvalidStatusException("Report can only be submitted for an active or completed contract");
+//        }
 
         GIG gig = contract.getGig();
         UserEntity client = contract.getClient();
@@ -73,7 +73,17 @@ public class ReportService {
 //        Get Current Logged-in Profile
         UserEntity currentProfile = authService.getCurrentProfile();
 //        Fetch all report by current profile
-        List<Report> reports = reportRepository.findMyReports(currentProfile, pageable);
+        Roles role = currentProfile.getRoles().iterator().next();
+        ActionInitiatedBy initiatedBy;
+
+        if (role == Roles.GIG) {
+            initiatedBy = ActionInitiatedBy.GIG;
+        } else if (role == Roles.CLIENT) {
+            initiatedBy = ActionInitiatedBy.CLIENT;
+        } else {
+            throw new InvalidStatusException("Invalid role");
+        }
+        List<Report> reports = reportRepository.findMyReports(currentProfile, initiatedBy, pageable);
 
         return reports.stream().map(report -> {
             boolean isClient = report.getClient().getId().equals(currentProfile.getId());

@@ -118,7 +118,14 @@ public class JobService {
             String key = "job:draft:" + client.getId() + ":" + dto.getDraftId();
             redisTemplate.delete(key);
         }
-       return responseDTO(job);
+
+        String key = "my:posted:jobs:"+client.getId()+":*";
+        Set<String> keys = stringRedisTemplate.keys(key);
+
+        if(keys != null && !keys.isEmpty()){
+            stringRedisTemplate.delete(keys);
+        }
+        return responseDTO(job);
     }
 
 //    For -> GIG
@@ -181,6 +188,9 @@ public class JobService {
     @Cacheable(value = "Job",key = "'Job:' + #id")
     public JobResponseDTO getJob(Long id) {
         Job job = jobRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Job not found with : " + id));
+
+        if(job.getJobStatus().equals(JobStatus.DELETED))
+            throw new IllegalArgumentException("Job id : "+job.getId()+" is deleted , Can't get deleted jobs..");
 
         ClientResponseDTO clientResponseDTO = clientResponse(job.getClient());
         JobResponseDTO jobResponseDTO = responseDTO(job);
@@ -447,7 +457,7 @@ public class JobService {
         try {jobStatus = JobStatus.valueOf(status.toUpperCase().trim());}
         catch (Exception e){throw new InvalidStatusException("Invalid Job Status : "+status);}
 
-        String key = "my:posted:jobs"+client.getId()+":"+page+":"+size+":"+direction+":"+field+":"+status;
+        String key = "my:posted:jobs:"+client.getId()+":"+page+":"+size+":"+direction+":"+field+":"+status;
         try {
             String cacheData = stringRedisTemplate.opsForValue().get(key);
             if(cacheData != null && !cacheData.isEmpty()){

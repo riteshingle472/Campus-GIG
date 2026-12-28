@@ -1,6 +1,7 @@
 package org.riteshingle.campusgig.Configuration;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.riteshingle.campusgig.Enum.AdminAccessStatus;
 import org.riteshingle.campusgig.Enum.AdminStatus;
 import org.riteshingle.campusgig.Enum.Roles;
@@ -16,6 +17,7 @@ import java.util.Set;
 
 @Configuration
 @RequiredArgsConstructor
+@Slf4j
 public class MainAdminInitializer {
 
     private final AdminRepository adminRepository;
@@ -53,7 +55,7 @@ public class MainAdminInitializer {
 
             adminRepository.save(admin);
 
-            System.out.println("Main Admin created successfully!");
+            log.info("Main Admin created successfully!");
         };
     }
 }

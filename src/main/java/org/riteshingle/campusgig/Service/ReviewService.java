@@ -33,8 +33,6 @@ import java.util.concurrent.TimeUnit;
 @Transactional
 public class ReviewService {
     private final AuthService authService;
-    private final ObjectMapper objectMapper;
-    private final StringRedisTemplate stringRedisTemplate;
     private final ReviewRepository reviewRepository;
     private final ContractRepository contractRepository;
     private final UserEntityRepository userEntityRepository;
@@ -51,8 +49,10 @@ public class ReviewService {
         boolean alreadyReviewed = reviewRepository.existsByContractIdAndReviewerId(contractId,reviewerId);
 
 //        Review can post only after contract completing
-        if(!contract.getContractStatus().equals(ContractStatus.COMPLETE))
-            throw new InvalidStatusException("Review can only be given after contract is closed");
+        if (contract.getContractStatus() == ContractStatus.ACTIVE ||
+                contract.getContractStatus() == ContractStatus.PENDING) {
+            throw new BadRequestException("Review is not allowed until the contract is completed.");
+        }
 
 //        Reviewee
         UserEntity reviewee;
@@ -67,7 +67,7 @@ public class ReviewService {
         if (alreadyReviewed)
             throw new ConflictException("You have already reviewed this contract");
 
-//        Rating must between 1 to 5
+//        Rating must between 1 and 5
         if (dto.getRating() == null || dto.getRating() < 1 || dto.getRating() > 5)
             throw new BadRequestException("Rating must be between 1 and 5");
 
@@ -112,8 +112,10 @@ public class ReviewService {
         Review review = reviewRepository.findByContractIdAndReviewerId(contractId, reviewerId).orElseThrow(() -> new ResourceNotFoundException("Review not found .."));
 
 //        Check -> Contract must complete for deleting review
-        if(!contract.getContractStatus().equals(ContractStatus.COMPLETE))
-            throw new InvalidStatusException("Review can only be delete after contract is closed");
+        if (contract.getContractStatus() == ContractStatus.ACTIVE ||
+                contract.getContractStatus() == ContractStatus.PENDING) {
+            throw new BadRequestException("Review is not allowed until the contract is completed.");
+        }
 
 //        Adjust Rating
         adjustRating(review.getReviewee(), -review.getRating(), -1);
@@ -133,8 +135,10 @@ public class ReviewService {
             throw new ForbiddenException("You aren't a participant of this contract ID : " + contractId);
 
 //        Contract must Complete for updating review
-        if (!contract.getContractStatus().equals(ContractStatus.COMPLETE))
-            throw new InvalidStatusException("Review can only be updated after contract is closed");
+        if (contract.getContractStatus() == ContractStatus.ACTIVE ||
+                contract.getContractStatus() == ContractStatus.PENDING) {
+            throw new BadRequestException("Review is not allowed until the contract is completed.");
+        }
 
 //        Find review by contract and reviewer id
         Review review = reviewRepository.findByContractIdAndReviewerId(contractId, reviewerId).orElseThrow(() -> new ResourceNotFoundException("Review not found .."));
@@ -180,8 +184,7 @@ public class ReviewService {
     }
 
     @Cacheable(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #ReviewerId")
-    public ReviewResponseDTO getMyReview(Long contractId) {
-        Long reviewerId = authService.getCurrentProfile().getId();
+    public ReviewResponseDTO getMyReview(Long contractId,Long reviewerId) {
         Review review = reviewRepository.findByContractIdAndReviewerId(contractId, reviewerId).orElseThrow(() -> new ResourceNotFoundException("Review not found by Contract ID : "+contractId));
         return toResponse(review);
     }

@@ -22,5 +22,6 @@ public class AdminUserAndClientResponseDTO {
    private Double averageRating;
    private LocalDate dob;
    private Boolean isVerified;
+   private String role;
    private LocalDateTime createdAt;
 }

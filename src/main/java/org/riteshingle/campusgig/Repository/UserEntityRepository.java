@@ -2,6 +2,7 @@ package org.riteshingle.campusgig.Repository;
 
 import org.riteshingle.campusgig.Enum.Roles;
 import org.riteshingle.campusgig.Model.UserEntity;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -56,6 +57,9 @@ public interface UserEntityRepository extends JpaRepository<UserEntity, Long> {
             @Param("toDate") LocalDateTime toDate
     );
 
-    boolean existsByEmail(String to);
-
+    @Query("SELECT u FROM UserEntity u JOIN u.roles r WHERE r = :role")
+    List<UserEntity> findAllClientsByRole(
+            @Param("role") Roles role,
+            Pageable pageable
+    );
 }
