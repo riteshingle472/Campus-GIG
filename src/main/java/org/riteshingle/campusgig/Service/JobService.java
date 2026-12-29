@@ -59,7 +59,7 @@ public class JobService {
 //        Get Current logged-in user profile
         UserEntity client = authService.getCurrentProfile();
 //        Check client is verified or not
-        if (!client.getIsVerified()) throw new ResourceNotFoundException("Client is not Verified");
+        if (!client.getIsVerified()) throw new ForbiddenException("Client is not Verified");
 
 //        Validate All
         validateDraft(dto);

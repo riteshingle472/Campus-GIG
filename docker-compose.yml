@@ -2,10 +2,10 @@
 services:
   mysqldb:
     image: mysql:8.0
-    container_name: campus-mysql
+    container_name: campus-gig-mysql
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: campus_gig_mysql
+      MYSQL_DATABASE: campus_gig
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       MYSQL_USER: ${DB_USERNAME}
       MYSQL_PASSWORD: ${DB_PASSWORD}

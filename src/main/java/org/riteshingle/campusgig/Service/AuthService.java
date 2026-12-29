@@ -377,6 +377,13 @@ public class AuthService {
     public EditResponseDTO editProfile(EditProfileRequestDTO dto) {
 //        Update User
         UserEntity user = getUpdatedUser(dto);
+
+        if (dto.getEmail() != null && !dto.getEmail().isBlank()) {
+            boolean isPresent = userEntityRepository.findByEmail(dto.getEmail()).isPresent();
+            if(isPresent) throw new IllegalArgumentException("This email's user already exists..");
+            user.setEmail(dto.getEmail());
+        }
+
 //        Save in DB
         userEntityRepository.save(user);
         return editResponseDTO(user);
@@ -390,8 +397,6 @@ public class AuthService {
 
         if (dto.getLastName() != null && !dto.getLastName().isBlank())
             user.setLastName(dto.getLastName());
-
-        if (dto.getEmail() != null && !dto.getEmail().isBlank()) user.setEmail(dto.getEmail());
 
         if (dto.getPhoneNumber() != null && !dto.getPhoneNumber().isBlank())
             user.setPhoneNumber(dto.getPhoneNumber());
