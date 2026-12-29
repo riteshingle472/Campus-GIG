@@ -96,7 +96,7 @@ public class ReviewService {
     }
 
 //    Delete Review
-    @CacheEvict(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #ReviewerId",beforeInvocation = true)
+    @CacheEvict(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #reviewerId",beforeInvocation = true)
     public void deleteReview(Long contractId,Long reviewerId){
 //        find contract by ID
         Contract contract = contractRepository.findById(contractId).orElseThrow(() -> new ResourceNotFoundException("Contract not fond by ID : "+contractId));
@@ -123,7 +123,7 @@ public class ReviewService {
     }
 
 //    Update Review
-    @CachePut(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #ReviewerId")
+    @CachePut(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #reviewerId")
     public ReviewResponseDTO updateReview(Long contractId, Long reviewerId, CreateReviewRequest dto){
         Contract contract = contractRepository.findById(contractId).orElseThrow(() -> new ResourceNotFoundException("Contract not found.."));
 
@@ -183,7 +183,7 @@ public class ReviewService {
         ).toList();
     }
 
-    @Cacheable(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #ReviewerId")
+    @Cacheable(value = "Review",key = "'ContractId:' + #contractId + ':id:' + #reviewerId")
     public ReviewResponseDTO getMyReview(Long contractId,Long reviewerId) {
         Review review = reviewRepository.findByContractIdAndReviewerId(contractId, reviewerId).orElseThrow(() -> new ResourceNotFoundException("Review not found by Contract ID : "+contractId));
         return toResponse(review);

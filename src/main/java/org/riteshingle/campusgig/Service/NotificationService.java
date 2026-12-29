@@ -10,8 +10,6 @@ import org.riteshingle.campusgig.Repository.NotificationRepository;
 import org.riteshingle.campusgig.ResponseDTO.NotificationResponseDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

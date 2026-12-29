@@ -18,7 +18,7 @@ import java.util.Map;
 public class NotificationController {
     private final NotificationService notificationService;
 
-//    Notify though Web socket
+//    Notify though WebSocket
     @PreAuthorize("hasRole('CLIENT') or hasRole('GIG')")
     @GetMapping
     public ResponseEntity<Page<NotificationResponseDTO>> getMyNotifications(

@@ -168,8 +168,6 @@ public class GigService {
             stringRedisTemplate.delete(key);
         }
 
-//        Check user is verified
-
 //        Get current user's GIG profile
         GIG gig = currentProfile.getGig();
         GigResponseDTO gigResponseDTO = gigResponseDTO(gig, currentProfile);

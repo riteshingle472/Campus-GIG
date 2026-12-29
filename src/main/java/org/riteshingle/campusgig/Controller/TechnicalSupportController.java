@@ -7,10 +7,6 @@ import org.riteshingle.campusgig.RequestDTO.TechnicalSupportRequestDTO;
 import org.riteshingle.campusgig.ResponseDTO.TechnicalSupportResponseDTO;
 import org.riteshingle.campusgig.Service.AuthService;
 import org.riteshingle.campusgig.Service.TechnicalSupportService;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,7 +29,6 @@ public class TechnicalSupportController {
                                                                                @RequestParam(required = false,defaultValue = "10") int size,
                                                                                @RequestParam(required = false,defaultValue = "createdAt") String field,
                                                                                @RequestParam(required = false,defaultValue = "DESC") String direction){
-        UserEntity currentProfile = authService.getCurrentProfile();
         return ResponseEntity.ok(technicalSupportService.getMyTechnicalReports(page,size,field,direction));
     }
 

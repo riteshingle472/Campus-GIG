@@ -2,14 +2,10 @@ package org.riteshingle.campusgig.Controller;
 
 import lombok.RequiredArgsConstructor;
 import org.riteshingle.campusgig.Model.UserEntity;
-import org.riteshingle.campusgig.RequestDTO.SendMessageRequestDTO;
 import org.riteshingle.campusgig.ResponseDTO.MessageResponse;
 import org.riteshingle.campusgig.Service.AuthService;
 import org.riteshingle.campusgig.Service.ChatService;
 import org.springframework.http.ResponseEntity;
-import org.springframework.messaging.handler.annotation.DestinationVariable;
-import org.springframework.messaging.handler.annotation.MessageMapping;
-import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

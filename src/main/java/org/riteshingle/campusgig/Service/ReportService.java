@@ -30,11 +30,6 @@ public class ReportService {
         Contract contract = contractRepository.findById(dto.getContractId())
                 .orElseThrow(() -> new ResourceNotFoundException("Contract not found..."));
 
-//      Check Contract must ACTIVE/COMPLETE
-//        if (contract.getContractStatus().equals(ContractStatus.WITHDRAWN)) {
-//            throw new InvalidStatusException("Report can only be submitted for an active or completed contract");
-//        }
-
         GIG gig = contract.getGig();
         UserEntity client = contract.getClient();
         ActionInitiatedBy reportedBy;

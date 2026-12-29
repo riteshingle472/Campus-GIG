@@ -10,7 +10,6 @@ import org.riteshingle.campusgig.Model.UserEntity;
 import org.riteshingle.campusgig.Repository.TechnicalSupportRepository;
 import org.riteshingle.campusgig.RequestDTO.TechnicalSupportRequestDTO;
 import org.riteshingle.campusgig.ResponseDTO.TechnicalSupportResponseDTO;
-import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
