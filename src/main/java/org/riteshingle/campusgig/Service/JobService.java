@@ -13,6 +13,7 @@ import org.riteshingle.campusgig.Specification.JobSpecification;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -158,7 +159,7 @@ public class JobService {
             ExperienceLevel experienceLevel;
 
 //        Search and Validate Enum
-            if(dto.getJobCategory() != null){
+            if(dto.getJobCategory() != null && !dto.getJobCategory().isBlank()){
                 try{
                     jobCategory = JobCategory.valueOf(dto.getJobCategory().trim().toUpperCase());
                     specification = specification.and(JobSpecification.hasCategory(jobCategory));
@@ -167,7 +168,7 @@ public class JobService {
                 }
             }
 
-            if(dto.getExperienceLevel() != null){
+            if(dto.getExperienceLevel() != null && !dto.getExperienceLevel().isBlank()){
                 try{
                     experienceLevel = ExperienceLevel.valueOf(dto.getExperienceLevel().trim().toUpperCase());
                     specification = specification.and(JobSpecification.experienceLevel(experienceLevel));
@@ -357,7 +358,7 @@ public class JobService {
 
 
         ExperienceLevel experienceLevel;
-        if(dto.getExperienceLevel() != null){
+        if(dto.getExperienceLevel() != null && dto.getExperienceLevel().isBlank()){
             try{
                 experienceLevel = ExperienceLevel.valueOf(dto.getExperienceLevel().trim().toUpperCase());
                 job.setExperienceLevel(experienceLevel);
@@ -367,7 +368,7 @@ public class JobService {
         }
 
         JobStatus jobStatus;
-        if(dto.getJobStatus() != null){
+        if(dto.getJobStatus() != null && !dto.getJobStatus().isBlank()){
             try{
                 jobStatus = JobStatus.valueOf(dto.getJobStatus().trim().toUpperCase());
                 job.setJobStatus(jobStatus);
@@ -377,7 +378,7 @@ public class JobService {
         }
 
         JobCategory jobCategory;
-        if(dto.getJobCategory() != null){
+        if(dto.getJobCategory() != null && !dto.getJobCategory().isBlank()){
             try{
                 jobCategory = JobCategory.valueOf(dto.getJobCategory().trim().toUpperCase());
                 job.setCategory(jobCategory);
@@ -387,6 +388,17 @@ public class JobService {
         }
 
         jobRepository.save(job);
+
+        String key = "my:posted:jobs:"+client.getId()+":*";
+        try{
+            Set<String> keys = stringRedisTemplate.keys(key);
+            if(keys != null && !keys.isEmpty()){
+                stringRedisTemplate.delete(keys);
+            }
+        }catch (DataAccessException e){
+            log.info("Failed to delete key : {}", key);
+        }
+
         JobResponseDTO jobResponseDTO = responseDTO(job);
         jobResponseDTO.setClientResponseDTO(clientResponse(job.getClient()));
         return jobResponseDTO;
